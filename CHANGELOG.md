@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.4.1] — 2026-05-27
+
+### Added
+- **Copy session details.** Right-click a Context Health session card → **Copy
+  Session Details** to put the full session breakdown (model, project, branch,
+  exact token counts, turns, duration, warnings) on the clipboard.
+
+### Fixed
+- **No more "No activity" flash on launch.** The activity chart previously showed
+  "No activity" for a beat on cold start — before the first usage snapshot loaded —
+  even when there was activity. It now distinguishes "loading" from "genuinely
+  empty" and reserves the space quietly until data arrives.
+
 ## [2.4.0] — 2026-05-26
 
 Internal hygiene release. No user-visible behavior change beyond a Sparkle
