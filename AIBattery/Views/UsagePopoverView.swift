@@ -295,7 +295,13 @@ public struct UsagePopoverView: View {
     }
 
     private var mainContent: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        // Derived once per body evaluation and threaded down. These used to be
+        // recomputed at every use site (`displayKind` four times, the eligible-account
+        // count three), which meant re-deriving the same values on every @Published tick.
+        let snapshot = viewModel.snapshot
+        let kind = snapshot.map(displayKind) ?? .windows
+        let eligible = eligibleAccountCount
+        return VStack(alignment: .leading, spacing: 0) {
             PopoverHeaderView(
                 accountStore: accountStore,
                 showSettings: $showSettings,
@@ -304,7 +310,7 @@ public struct UsagePopoverView: View {
                     viewModel.switchAccount(to: accountId)
                 },
                 availableUpdate: viewModel.availableUpdate,
-                showsBack: PopoverHeaderView.showsBack(eligibleAccountCount: eligibleAccountCount),
+                showsBack: PopoverHeaderView.showsBack(eligibleAccountCount: eligible),
                 onBack: { withAnimation(MotionConstants.standard) { mode = .overview } }
             )
 
@@ -318,12 +324,12 @@ public struct UsagePopoverView: View {
                 // No StyledDivider here — the always-present divider above the footer
                 // already separates the settings stack from the footer row. Adding
                 // another here renders a doubled-up line at the bottom.
-            } else if let snapshot = viewModel.snapshot {
+            } else if let snapshot {
                 MetricToggleView(
                     pickerBinding: pickerBinding,
                     snapshot: snapshot,
                     provider: snapshot.provider,
-                    kind: displayKind(snapshot)
+                    kind: kind
                 )
 
                 // Local estimate header — shown once when API rate limits are unavailable
@@ -373,7 +379,7 @@ public struct UsagePopoverView: View {
                         } else if let stdLimits = snapshot.standardLimits {
                             StandardLimitsSection(limits: stdLimits, provider: snapshot.provider)
                             StyledDivider()
-                        } else if displayKind(snapshot) == .apiLimits {
+                        } else if kind == .apiLimits {
                             // An API-key account selects the "API Limits" tab from the
                             // account type alone, but `standardLimits` is nil until the
                             // first `/v1/responses` probe lands. `.sevenDay` is EmptyView
@@ -383,7 +389,7 @@ public struct UsagePopoverView: View {
                             StyledDivider()
                         }
                     case .sevenDay:
-                        if displayKind(snapshot) != .windows {
+                        if kind != .windows {
                             // Rendered once in the .fiveHour slot as the Credits / API Limits bar.
                             EmptyView()
                         } else if let limits = snapshot.rateLimits {
@@ -457,7 +463,7 @@ public struct UsagePopoverView: View {
         .frame(width: min(scaledWidth, Layout.popoverWidth * 1.3))
         .contentShape(Rectangle())
         .overlay {
-            TutorialOverlay(hasData: viewModel.snapshot != nil, kind: viewModel.snapshot.map(displayKind) ?? .windows)
+            TutorialOverlay(hasData: snapshot != nil, kind: kind)
         }
     }
 
