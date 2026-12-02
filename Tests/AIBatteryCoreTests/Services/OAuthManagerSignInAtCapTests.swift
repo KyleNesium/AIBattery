@@ -77,6 +77,29 @@ struct OAuthManagerSignInAtCapTests {
         #expect(!manager.isAuthenticated(accountId: ids.a))
     }
 
+    /// Found in the re-check: B's card still says "signed out" while the first sign-in back
+    /// into B waits for its identity, so the user can sign into B a second time. The second
+    /// resolving first must not make room for the first, which merges into B as well.
+    @Test func twoSignInsBackIntoOneKeptAccountRemoveNoOther() throws {
+        let ids = Accounts()
+        let (manager, cleanup) = Self.atTheCap(ids, signedIn: [ids.c])
+        defer { cleanup() }
+
+        guard case .success = manager.registerClaudeSignIn(Self.freshTokens),
+              case .success = manager.registerClaudeSignIn(Self.freshTokens) else {
+            Issue.record("each signed-out account makes room for one sign-in"); return
+        }
+        let waiting = manager.accountStore.accounts.filter(\.isPendingIdentity).map(\.id)
+        try #require(waiting.count == 2)
+
+        manager.resolveAccountIdentity(tempId: waiting[1], realOrgId: ids.b)
+        #expect(manager.accountStore.account(id: ids.a) != nil, "the first sign-in, still waiting, may need no room")
+        manager.resolveAccountIdentity(tempId: waiting[0], realOrgId: ids.b)
+
+        #expect(manager.accountStore.accounts.map(\.id) == [ids.a, ids.b, ids.c])
+        #expect(manager.accountStore.account(id: ids.a)?.displayName == "alias \(ids.a)")
+    }
+
     /// A sign-in that turns out to be a new account takes the signed-out account's place,
     /// once its identity is known.
     @Test func aNewAccountReplacesASignedOutOneOnceItsIdentityIsKnown() throws {

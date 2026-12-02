@@ -48,7 +48,7 @@ swift build -c release
 swift test --no-parallel
 ```
 
-1824 tests across 138 files, using `import Testing` + `@testable import AIBatteryCore`.
+1825 tests across 138 files, using `import Testing` + `@testable import AIBatteryCore`.
 
 The package has 3 SPM targets:
 - **AIBatteryCore** (`.target`, path `AIBattery/`) — all logic: models, services, views, utilities

@@ -381,8 +381,11 @@ public final class OAuthManager: ObservableObject, MultiAccountTokenProviding {
         accountStore.update(oldId: tempId, with: updated)
         // A sign-in made at the cap waited one over it (`registerClaudeSignIn`). Back into a
         // kept account, the merge above has brought the count back; a new account replaces a
-        // signed-out one now.
-        if accountStore.accounts(for: account.provider).count > AccountStore.maxAccountsPerProvider {
+        // signed-out one now. Sign-ins still waiting are not counted: one of them may merge
+        // into a kept account and need no room (two sign-ins back into the same account
+        // removed a third, found in review).
+        let resolved = accountStore.accounts(for: account.provider).filter { !$0.isPendingIdentity }
+        if resolved.count > AccountStore.maxAccountsPerProvider {
             makeRoomForSignIn(provider: account.provider)
         }
 

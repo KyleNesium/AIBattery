@@ -32,7 +32,9 @@ cycle finds in that release). Tick an item when its commit lands on the branch.
   another, and that record was lost. Now the pending record waits one over the cap and
   `resolveAccountIdentity` replaces a signed-out account only for a new identity. The
   add-account overlay closed on account-count growth, which a sign-in back into a kept
-  account never causes; it now closes on `OAuthManager.signInCompleted`.
+  account never causes; it now closes on `OAuthManager.signInCompleted`. The re-check found
+  two overlapping sign-ins back into one account could still remove a third: the cap step
+  now counts only resolved records.
 - [x] **Log the Codex token endpoint's final answer**, with its OAuth error code, like the
   Claude side (`CodexTokenClient.send`).
 - [x] **The five "unlanded" reader tests** from `wip/codex-discovery-tests` and
