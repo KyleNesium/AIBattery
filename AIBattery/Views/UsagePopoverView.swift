@@ -32,7 +32,6 @@ public struct UsagePopoverView: View {
     @State private var addingProvider: AIProvider?
     @AppStorage(UserDefaultsKeys.metricMode) private var metricModeRaw: String = "5h"
     @AppStorage(UserDefaultsKeys.autoMetricMode) private var autoMetricMode: Bool = false
-    @State private var accountCountAtAddStart = 0
     @State private var showLogoutConfirm = false
     @State private var logoutRevertTask: Task<Void, Never>?
     /// Gates the heavy sections (Projects/Insights incl. Swift Charts). Armed one
@@ -188,16 +187,15 @@ public struct UsagePopoverView: View {
                     self.addingProvider = nil
                 }
             )
-            .onAppear { accountCountAtAddStart = accountStore.accounts.count }
-            .onReceive(accountStore.$accounts) { newAccounts in
-                // Auth completed for new account — detect actual addition, not initial publish
-                if newAccounts.count > accountCountAtAddStart && self.addingProvider != nil {
-                    self.addingProvider = nil
-                    // The add path already made the new account active via `setActive`, which
-                    // bypasses `switchAccount` — a bare `refresh()` would leave the previous
-                    // account's snapshot in place and serve its limits as the stale fallback.
-                    viewModel.syncToActiveAccount()
-                }
+            .onReceive(OAuthManager.shared.signInCompleted) { _ in
+                // Not on account-count growth: a sign-in back into a kept account, or one
+                // that replaces a signed-out account at the cap, adds no record.
+                guard self.addingProvider != nil else { return }
+                self.addingProvider = nil
+                // The add path already made the new account active via `setActive`, which
+                // bypasses `switchAccount` — a bare `refresh()` would leave the previous
+                // account's snapshot in place and serve its limits as the stale fallback.
+                viewModel.syncToActiveAccount()
             }
         } else if mode == .overview {
             overviewContent
