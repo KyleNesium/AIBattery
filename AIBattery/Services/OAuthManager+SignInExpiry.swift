@@ -36,15 +36,19 @@ extension OAuthManager {
         accountStore.setActive(id: signedIn.id)
     }
 
-    /// Whether a new sign-in to `provider` fits: under the cap, or there is a signed-out
-    /// account it can replace.
+    /// Whether a new sign-in to `provider` fits: fewer than the cap of its accounts hold their
+    /// place, by being signed in or by waiting for their identity. A signed-out account makes
+    /// room, unless a Claude sign-in already waiting one over the cap has taken it.
     func hasRoomForSignIn(provider: AIProvider) -> Bool {
-        accountStore.canAddAccount(provider: provider) || signedOutAccount(of: provider) != nil
+        accountStore.accounts(for: provider)
+            .filter { $0.isPendingIdentity || isAuthenticated(accountId: $0.id) }
+            .count < AccountStore.maxAccountsPerProvider
     }
 
     /// At the cap, removes one signed-out account of `provider` so a new sign-in fits.
     /// Call it only once the new sign-in holds its tokens: removing earlier would lose the
-    /// record to a sign-in that is then cancelled. Returns whether there is room.
+    /// record to a sign-in that is then cancelled. Claude calls it only once the identity
+    /// is known, too (`resolveAccountIdentity`). Returns whether there is room.
     @discardableResult
     func makeRoomForSignIn(provider: AIProvider) -> Bool {
         if accountStore.canAddAccount(provider: provider) {

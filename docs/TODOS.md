@@ -27,6 +27,12 @@ cycle finds in that release). Tick an item when its commit lands on the branch.
   dropped its history. Now the record stays as a sign-in card, the active account moves to
   a signed-in one, and signing in again merges into the record (`AccountStore.update`). At
   the per-provider cap, a new sign-in replaces a signed-out record instead of failing.
+- [x] **Review findings (Codex, 2026-12-02).** A Claude sign-in at the cap removed the first
+  signed-out account before its identity was known, even when the sign-in was back into
+  another, and that record was lost. Now the pending record waits one over the cap and
+  `resolveAccountIdentity` replaces a signed-out account only for a new identity. The
+  add-account overlay closed on account-count growth, which a sign-in back into a kept
+  account never causes; it now closes on `OAuthManager.signInCompleted`.
 - [x] **Log the Codex token endpoint's final answer**, with its OAuth error code, like the
   Claude side (`CodexTokenClient.send`).
 - [x] **The five "unlanded" reader tests** from `wip/codex-discovery-tests` and

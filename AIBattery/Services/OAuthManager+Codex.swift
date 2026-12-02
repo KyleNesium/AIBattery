@@ -37,13 +37,14 @@ extension OAuthManager {
     }
 
     /// Shared tail of both Codex registrations: add the record if new, make it
-    /// active, republish auth state.
+    /// active, republish auth state, announce the sign-in.
     private func activateCodexAccount(_ record: AccountRecord) {
         if accountStore.account(id: record.id) == nil {
             accountStore.add(record)
         }
         accountStore.setActive(id: record.id)
         updateAuthState()
+        signInCompleted.send(record.id)
     }
 
     nonisolated static func tokenStorageKey(accountId: String, provider: AIProvider) -> String {

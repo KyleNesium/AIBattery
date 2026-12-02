@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import os
 
@@ -116,6 +117,11 @@ public final class OAuthManager: ObservableObject, MultiAccountTokenProviding {
     /// Why the last sign-out happened when the app did it (rejected refresh token).
     /// nil after a user-initiated sign-out and cleared once any account authenticates.
     @Published public var lastSignOutReason: String?
+
+    /// The account id each time a sign-in lands: Claude code exchange, Codex browser sign-in,
+    /// API key, auth.json import. The add-account overlay closes on it. It used to close when
+    /// the account count grew, which a sign-in back into a kept account never does.
+    let signInCompleted = PassthroughSubject<String, Never>()
 
     public init() {
         migrateFromLegacy()
@@ -250,9 +256,9 @@ public final class OAuthManager: ObservableObject, MultiAccountTokenProviding {
         guard let verifier = pendingVerifier else { return .failure(.noVerifier) }
         let expectedState = pendingState
 
-        // Check the CLAUDE-specific cap before spending the code: past it, `accountStore.add`
-        // would silently reject the new account after its tokens were already stored. A
-        // signed-out Claude account counts as room; it is replaced once the tokens arrive.
+        // Check the CLAUDE-specific cap before spending the code: past it, the new account
+        // would have nowhere to go once its tokens arrived. A signed-out Claude account counts
+        // as room (`registerClaudeSignIn` says when it is replaced).
         if !hasRoomForSignIn(provider: .claude) {
             return .failure(.maxAccountsReached)
         }
@@ -290,40 +296,41 @@ public final class OAuthManager: ObservableObject, MultiAccountTokenProviding {
             // Only clear pending state on success — allows retry on network failure
             pendingVerifier = nil
             pendingState = nil
-
-            // Create a new account with a temporary ID
-            let tempId = "pending-\(UUID().uuidString)"
-            let record = AccountRecord(
-                id: tempId,
-                displayName: nil,
-                billingType: nil,
-                addedAt: Date()
-            )
-            makeRoomForSignIn(provider: .claude)
-            accountStore.add(record)
-            // `add` silently no-ops past the per-provider cap (e.g. the network round-trip
-            // above gave a concurrent add time to fill it). Bail out BEFORE persisting
-            // tokens for an account that was never actually added — otherwise
-            // `refreshToken_pending-<uuid>` orphans in Keychain and this function would
-            // still report `.success` with a stuck overlay.
-            guard accountStore.accounts.contains(where: { $0.id == tempId }) else {
-                isAddingAccount = false
-                return .failure(.maxAccountsReached)
-            }
-            accountStore.setActive(id: tempId)
-
-            tokens[tempId] = AccountTokens(
-                accessToken: result.accessToken,
-                refreshToken: result.refreshToken,
-                expiresAt: result.expiresAt
-            )
-            saveTokens(for: tempId)
-            isAddingAccount = false
-            updateAuthState()
-            return .success(())
+            return registerClaudeSignIn(result)
         case .failure(let error):
             return .failure(error)
         }
+    }
+
+    /// Adds a new Claude sign-in under a temporary id, which its organisation id replaces
+    /// after the first API call (`resolveAccountIdentity`).
+    ///
+    /// At the cap the record waits one over it, because which account it is shows only when
+    /// its identity resolves: back into a kept account, it merges into that record; a new
+    /// account replaces a signed-out one then. Removing one here took the first signed-out
+    /// account, even when the sign-in was back into another, and lost that one's alias.
+    func registerClaudeSignIn(_ result: TokenResult) -> Result<Void, AuthError> {
+        // The network round-trip gave a concurrent sign-in time to take the last room.
+        // Bail out BEFORE persisting tokens for an account that is never added: its token
+        // would orphan in the Keychain.
+        guard hasRoomForSignIn(provider: .claude) else {
+            isAddingAccount = false
+            return .failure(.maxAccountsReached)
+        }
+        let tempId = "pending-\(UUID().uuidString)"
+        accountStore.add(AccountRecord(id: tempId, addedAt: Date()), ignoringCap: true)
+        accountStore.setActive(id: tempId)
+
+        tokens[tempId] = AccountTokens(
+            accessToken: result.accessToken,
+            refreshToken: result.refreshToken,
+            expiresAt: result.expiresAt
+        )
+        saveTokens(for: tempId)
+        isAddingAccount = false
+        updateAuthState()
+        signInCompleted.send(tempId)
+        return .success(())
     }
 
     /// How long to wait before trying an account-id move again after the Keychain did not
@@ -372,6 +379,12 @@ public final class OAuthManager: ObservableObject, MultiAccountTokenProviding {
 
         // Update account store (handles duplicate detection/merge internally)
         accountStore.update(oldId: tempId, with: updated)
+        // A sign-in made at the cap waited one over it (`registerClaudeSignIn`). Back into a
+        // kept account, the merge above has brought the count back; a new account replaces a
+        // signed-out one now.
+        if accountStore.accounts(for: account.provider).count > AccountStore.maxAccountsPerProvider {
+            makeRoomForSignIn(provider: account.provider)
+        }
 
         deleteTokens(for: tempId)
         tokens.removeValue(forKey: tempId)

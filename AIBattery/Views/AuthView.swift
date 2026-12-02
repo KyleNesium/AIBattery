@@ -429,8 +429,8 @@ public struct AuthView: View {
             if case .failure(let error) = result, !error.isCancellation {
                 errorMessage = error.userMessage
             }
-            // Success needs no handling here — the account lands in AccountStore
-            // and UsagePopoverView's onChange dismisses the overlay.
+            // Success needs no handling here: registration sends
+            // `OAuthManager.signInCompleted`, which closes the overlay.
         }
         NSWorkspace.shared.open(url)
     }
@@ -463,13 +463,13 @@ public struct AuthView: View {
             } else {
                 apiKeyInput = ""
                 // `.unknown` (offline, inconclusive probe) says nothing here. The account
-                // is already registered, so `AccountStore.$accounts` tears this overlay
+                // is already registered, so `OAuthManager.signInCompleted` tears this overlay
                 // down immediately — a message written now is very likely never read, and
                 // it used to land in the red error surface for something that is not a
                 // failure. The next poll surfaces the real state on the popover's own
                 // error surfaces.
             }
-            // Success auto-dismisses via AccountStore, like the OAuth flow.
+            // Success closes the overlay via `OAuthManager.signInCompleted`, like the OAuth flow.
         }
     }
 
@@ -495,7 +495,9 @@ public struct AuthView: View {
                 isExchanging = false
                 switch result {
                 case .success:
-                    break // isAuthenticated triggers navigation via AIBatteryApp
+                    // The signed-out root follows `isAuthenticated`; the add-account overlay
+                    // closes on `OAuthManager.signInCompleted`.
+                    break
                 case .failure(let error):
                     errorMessage = error.userMessage
                     authCode = ""

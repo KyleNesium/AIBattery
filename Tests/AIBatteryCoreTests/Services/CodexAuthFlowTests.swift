@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import Testing
 @testable import AIBatteryCore
@@ -72,12 +73,16 @@ struct CodexAuthFlowTests {
 
     @Test func registerAPIKey_storesUnderTheProviderScopedKeyAndActivates() {
         let (manager, persisted) = makeManager()
+        let announced = Box<[String]>([])
+        let watching = manager.signInCompleted.sink { announced.value.append($0) }
+        defer { watching.cancel() }
         let key = "sk-" + String(repeating: "a", count: 40)
         guard case .success = manager.registerCodexAPIKey(key) else {
             Issue.record("a well-formed key must register"); return
         }
         let accountId = OAuthManager.apiKeyAccountId(for: key)
         #expect(persisted.value == ["codex_\(accountId)"])
+        #expect(announced.value == [accountId], "the add-account overlay closes on this")
         #expect(manager.accountStore.activeAccountId == accountId)
         #expect(manager.accountStore.account(id: accountId)?.isAPIKeyAccount == true)
         // The key itself is never part of the id.
@@ -141,6 +146,29 @@ struct CodexAuthFlowTests {
         }
         #expect(persisted.value == ["codex_codex-new"])
         #expect(manager.accountStore.accounts.map(\.id).sorted() == ["codex-1", "codex-3", "codex-new"])
+    }
+
+    /// Found in review: the add-account overlay closed when the account count grew. Signing
+    /// back into a kept (signed-out) account adds no record, so the overlay stayed open over
+    /// a sign-in that had worked. Every registration now sends `signInCompleted`.
+    @Test func registerCodexAccount_signingBackIntoAKeptAccountIsAnnounced() {
+        let (manager, _) = makeManager()
+        manager.accountStore.add(AccountRecord(id: "codex-kept", addedAt: Date(), provider: .codex))
+        manager.accountStore.add(AccountRecord(id: "codex-other", addedAt: Date(), provider: .codex))
+        manager.seedTokensForTesting(accountId: "codex-other", accessToken: "at", refreshToken: "rt-other", expiresAt: nil)
+        let announced = Box<[String]>([])
+        let watching = manager.signInCompleted.sink { announced.value.append($0) }
+        defer { watching.cancel() }
+
+        let result = manager.registerCodexAccount(
+            accountId: "codex-kept",
+            tokenSet: CodexTokenSet(idToken: nil, accessToken: "at", refreshToken: "rt")
+        )
+        guard case .success = result else {
+            Issue.record("signing back into a kept account must work, got \(result)"); return
+        }
+        #expect(manager.accountStore.accounts.count == 2, "no record is added")
+        #expect(announced.value == ["codex-kept"])
     }
 
     /// The Claude cap is separate: 3 Codex accounts must not block a Claude sign-in.

@@ -13,8 +13,8 @@
   the "session expired" message showed only when no other account was signed in, and its
   history was dropped at the next launch. The account now stays, marked "Signed out · click
   to sign in", with its name and history, and macOS shows a "sign in again" notification if
-  alerts are on. With three accounts of one provider, a new sign-in replaces a signed-out
-  one instead of failing. (#214)
+  alerts are on. With three accounts of one provider, a sign-in to a new account replaces
+  a signed-out one instead of failing. (#214)
 - **A network glitch no longer signs you out.** A 400, 401 or 403 from the sign-in server
   now counts as a rejection only when it carries an OAuth error. The same status from a
   proxy, a captive portal or a CDN is retried like any other temporary error. On
