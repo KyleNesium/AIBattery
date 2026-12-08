@@ -3,7 +3,7 @@ import Foundation
 @testable import AIBatteryCore
 
 /// Behavioral tests for `OAuthManager.postToken`'s retry loop, via the injectable
-/// transport seam. CLAUDE.md documents the contract ("token endpoint retries 5xx
+/// transport seam. AGENTS.md documents the contract ("token endpoint retries 5xx
 /// up to 2 times with backoff") — these tests make it enforced. A zero-delay
 /// `RetryPolicy` keeps the suite fast; the production default stays `.oauth`.
 @Suite("OAuthManager.postToken")

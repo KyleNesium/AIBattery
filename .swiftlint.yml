@@ -59,7 +59,7 @@ force_try:
 force_unwrapping:
   severity: warning
 
-# Custom rule: discourage Timer.publish (banned per CLAUDE.md regression history)
+# Custom rule: discourage Timer.publish (banned per AGENTS.md regression history)
 custom_rules:
   no_timer_publish:
     name: "Timer.publish ban"

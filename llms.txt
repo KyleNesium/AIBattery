@@ -24,7 +24,7 @@ covering the product rather than the source, is <https://aibattery.dev/llms.txt>
 
 - [README.md](README.md): what the app does, install methods, every feature, privacy and architecture
 - [AGENTS.md](AGENTS.md): the agent and contributor guide — build, test, conventions and the
-  non-obvious design decisions. Read this before changing code. `CLAUDE.md` is a copy of it.
+  non-obvious design decisions. Read this before changing code. `CLAUDE.md` only imports it (`@AGENTS.md`).
 - [CHANGELOG.md](CHANGELOG.md): version history, newest first
 - [docs/FAQ.md](docs/FAQ.md): troubleshooting, including how to uninstall completely
 - [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) · [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
