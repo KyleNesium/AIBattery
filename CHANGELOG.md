@@ -20,6 +20,9 @@
   proxy, a captive portal or a CDN is retried like any other temporary error. On
   2026-11-18 one such 400, seconds after the Mac woke from sleep, signed an account out.
   Codex follows the same rule, and logs the error code when it does sign out. (#214)
+- **GPT-6.2 costs.** `gpt-6.2-sol` and `gpt-6.2-astra` had no price row and were costed at the
+  GPT-6 family rate: Sol's cached input at twice its real price, Astra at a quarter of its
+  price. Both now use OpenAI's published rates. (#214)
 
 ### Added
 - **Intel Macs.** The app is universal (Apple Silicon and Intel). CI and the release

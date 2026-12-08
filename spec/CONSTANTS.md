@@ -318,10 +318,12 @@ double its published cost, and an unlisted Haiku 5.x would have fallen to a $1/$
 ten times Haiku 5.5's rate. Retired models keep their own published rates (Opus 3/4 $15/$75,
 Claude 3 Haiku $0.25/$1.25).
 
-OpenAI / Codex (`OpenAIModelPricing`, per developers.openai.com/api/docs/pricing 2026-09-21, re-checked 2026-09-29, 2026-10-11 and 2026-11-14; cache write billed at the input rate, longest prefix wins):
+OpenAI / Codex (`OpenAIModelPricing`, per developers.openai.com/api/docs/pricing 2026-09-21, re-checked 2026-09-29, 2026-10-11, 2026-11-14 and 2026-12-08; cache write billed at the input rate, longest prefix wins):
 
 | Model prefix | Input | Output | Cache Read |
 |-------|-------|--------|------------|
+| gpt-6.2-astra | $8.00 | $40.00 | $0.40 |
+| gpt-6.2-sol | $2.00 | $10.00 | $0.10 |
 | gpt-6-astra | $10.00 | $50.00 | $1.00 |
 | gpt-6.1-sol | $2.00 | $10.00 | $0.10 |
 | gpt-6.1-terra | $1.00 | $5.00 | $0.05 |

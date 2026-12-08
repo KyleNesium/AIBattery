@@ -51,7 +51,11 @@ cycle finds in that release). Tick an item when its commit lands on the branch.
   release date is GitHub's UTC publish day (the website takes `releasedAt` from it).
 - [x] **GitHub Actions versions** checked against their latest releases (Dependabot's first
   monthly run has not happened yet): checkout v7.0.1, cache v6.1.0 and action-gh-release
-  v3.0.4 are all pinned to their latest commits, and Sparkle 2.10.1 is current. No change.
+  v3.0.4 were pinned to their latest commits, and Sparkle 2.10.1 is current. Re-checked
+  2026-12-08: action-gh-release 3.0.5 is out (rerun notes, draft lookup), bumped; Sparkle
+  2.11.0 is still a beta.
+- [x] **Price check before release (2026-12-08).** `gpt-6.2-sol` and `gpt-6.2-astra` were in
+  Kyle's logs with no row; added. Every Claude row re-read against Anthropic's page: unchanged.
 - [ ] **Website FAQ** (aibattery-web): the Keychain password after an update, and a missing
   menu bar icon on macOS 27. Draft PR, merged with the release-day sync.
 

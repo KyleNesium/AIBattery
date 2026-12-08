@@ -349,7 +349,7 @@ docs/
 .github/
   dependabot.yml                  — Monthly PRs for the pinned Actions and the Swift package; ci.yml does not run on them, dispatch it by hand
 .github/workflows/
-  ci.yml                          — Build + test + bundle + launch smoke test on push/PR: `macos-26` (Xcode 26.6, blocking) and `xcode-27` (macOS 27 + Xcode 27 preview image, `continue-on-error`)
+  ci.yml                          — Build + test + bundle + launch smoke test on push/PR: `macos-26` (Xcode 26.6, blocking) and `xcode-27` (macOS 27 + Xcode 27, GitHub's image generally available since 2026-11-23; `continue-on-error`)
   lint.yml                        — SwiftFormat + SwiftLint on PRs targeting main (macos-15)
   release.yml                     — Release: build → launch smoke test → verify → GitHub Release → update Homebrew cask (macos-26, Xcode 26.6)
 scripts/

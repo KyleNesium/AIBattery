@@ -52,9 +52,11 @@ jobs:
             runner: macos-26
             xcode: "26.6"
             preview: false
-          # The newest macOS: GitHub's preview image runs macOS 27 with Xcode 27. Builds,
-          # tests and launches the app there. Preview images can queue or be unstable, so
-          # a failure shows on this job but does not fail the run.
+          # The newest macOS: GitHub's `xcode-27` image runs macOS 27 with Xcode 27 (generally
+          # available since 2026-11-23, actions/runner-images#15397). Builds, tests and
+          # launches the app there. A failure shows on this job but does not fail the run:
+          # the release is built with Xcode 26.6, which the blocking job above tests.
+          # (Job name kept from the preview period so its check history stays in one place.)
           - name: macOS 27 preview
             runner: xcode-27
             xcode: ""
