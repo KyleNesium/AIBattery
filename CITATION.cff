@@ -16,7 +16,7 @@ url: https://aibattery.dev
 repository-artifact: https://github.com/KyleNesium/AIBattery/releases
 license: GPL-3.0-only
 version: 3.6.0
-date-released: '2026-11-20'
+date-released: '2026-12-12'
 keywords:
   - claude-code
   - codex

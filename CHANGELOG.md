@@ -1,6 +1,6 @@
 # Changelog
 
-## [3.6.0] — 2026-11-20
+## [3.6.0] — 2026-12-12
 
 ### Fixed
 - **The menu bar icon appears before the Keychain prompt.** After every update macOS asks

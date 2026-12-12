@@ -10,7 +10,7 @@ covering the product rather than the source, is <https://aibattery.dev/llms.txt>
 - **What it is**: a macOS menu bar app (not a CLI, not a library) for Claude Code and Codex CLI users
 - **Platform**: macOS 13 (Ventura) or later, Apple Silicon or Intel: from 3.6.0 the release binary is universal (arm64 + x86_64); 3.5.0 and earlier were arm64-only
 - **Language**: Swift 6 / SwiftUI, built with SwiftPM
-- **Current version**: 3.6.0, released 2026-11-20 — <https://github.com/KyleNesium/AIBattery/releases/tag/v3.6.0>
+- **Current version**: 3.6.0, released 2026-12-12 — <https://github.com/KyleNesium/AIBattery/releases/tag/v3.6.0>
 - **License**: GPL-3.0-only, with an attribution term (NOTICE); versions up to 3.5.0 were MIT
 - **Dependencies**: Sparkle 2 (auto-update) and Apple frameworks only
 - **Tests**: 1825 tests across 138 test files (Swift Testing)
