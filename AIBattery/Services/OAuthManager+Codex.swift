@@ -27,7 +27,8 @@ extension OAuthManager {
         }
         let accountId = Self.apiKeyAccountId(for: key)
         guard accountStore.canAddAccount(provider: .codex)
-            || accountStore.accounts.contains(where: { $0.id == accountId }) else {
+            || accountStore.accounts.contains(where: { $0.id == accountId })
+            || makeRoomForSignIn(provider: .codex) else {
             return .failure(.maxAccountsReached)
         }
         storeTokens(accountId: accountId, provider: .codex, accessToken: key, refreshToken: key, expiresAt: .distantFuture)
@@ -36,13 +37,14 @@ extension OAuthManager {
     }
 
     /// Shared tail of both Codex registrations: add the record if new, make it
-    /// active, republish auth state.
+    /// active, republish auth state, announce the sign-in.
     private func activateCodexAccount(_ record: AccountRecord) {
         if accountStore.account(id: record.id) == nil {
             accountStore.add(record)
         }
         accountStore.setActive(id: record.id)
         updateAuthState()
+        signInCompleted.send(record.id)
     }
 
     nonisolated static func tokenStorageKey(accountId: String, provider: AIProvider) -> String {
@@ -131,7 +133,8 @@ extension OAuthManager {
         // a Keychain entry. The UI also hides "Add Codex Account…" at the cap, but this
         // is the real protection (a sign-in can still race a stale UI state).
         guard accountStore.canAddAccount(provider: .codex)
-            || accountStore.accounts.contains(where: { $0.id == accountId }) else {
+            || accountStore.accounts.contains(where: { $0.id == accountId })
+            || makeRoomForSignIn(provider: .codex) else {
             AppLogger.oauth.warning("Codex sign-in rejected — per-provider account cap reached")
             return .failure(.maxAccountsReached)
         }

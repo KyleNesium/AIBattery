@@ -53,8 +53,10 @@ public final class AccountStore: ObservableObject {
 
     // MARK: - Mutations
 
-    public func add(_ record: AccountRecord) {
-        guard accounts(for: record.provider).count < Self.maxAccountsPerProvider else {
+    /// `ignoringCap`: a Claude sign-in at the cap waits one over it until its identity shows
+    /// which account it is (`OAuthManager.registerClaudeSignIn`); the caller gets back under it.
+    public func add(_ record: AccountRecord, ignoringCap: Bool = false) {
+        guard ignoringCap || accounts(for: record.provider).count < Self.maxAccountsPerProvider else {
             AppLogger.oauth.warning("Cannot add account — max \(Self.maxAccountsPerProvider) \(record.provider.rawValue, privacy: .public) accounts reached")
             return
         }

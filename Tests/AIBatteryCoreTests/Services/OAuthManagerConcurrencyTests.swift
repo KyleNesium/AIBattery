@@ -58,7 +58,7 @@ struct OAuthManagerConcurrencyTests {
         _ = value
     }
 
-    // MARK: - Transient-vs-auth invariant (CLAUDE.md "must preserve")
+    // MARK: - Transient-vs-auth invariant (AGENTS.md "must preserve")
 
     /// `isTransient` is the contract that drives the auth-vs-transient
     /// decision in `refreshAccessToken`: transient errors preserve

@@ -237,6 +237,13 @@ struct ModelPricingTests {
         #expect(terra.outputPerMillion == 5.00)
         #expect(terra.cacheReadPerMillion == 0.05)
         #expect(try #require(OpenAIModelPricing.pricing(for: "gpt-6-luna")).cacheReadPerMillion == 0.01)
+        // gpt-6.2 has its own rows; the gpt-6 family rate got both wrong (2026-12-08).
+        #expect(try #require(OpenAIModelPricing.pricing(for: "gpt-6.2-sol")).cacheReadPerMillion == 0.10)
+        let astra = try #require(OpenAIModelPricing.pricing(for: "gpt-6.2-astra"))
+        #expect(astra.inputPerMillion == 8.00)
+        #expect(astra.outputPerMillion == 40.00)
+        #expect(astra.cacheReadPerMillion == 0.40)
+        #expect(try #require(OpenAIModelPricing.pricing(for: "gpt-6.2-astra-law")).inputPerMillion == 8.00)
         #expect(try #require(OpenAIModelPricing.pricing(for: "gpt-4.1-mini")).inputPerMillion == 0.40)
         #expect(try #require(OpenAIModelPricing.pricing(for: "gpt-4.1")).outputPerMillion == 8.00)
         #expect(try #require(OpenAIModelPricing.pricing(for: "gpt-4o-mini")).inputPerMillion == 0.15)

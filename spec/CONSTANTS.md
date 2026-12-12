@@ -74,9 +74,10 @@ Every hardcoded value in the app. When changing a threshold, URL, or price, upda
 | OpenAI Status Page | `https://status.openai.com` |
 | Codex Usage Dashboard | `https://chatgpt.com/codex/settings/usage` (ChatGPT accounts) / `https://platform.openai.com/usage` (API-key accounts) |
 | OpenAI API-key probe | `POST https://api.openai.com/v1/responses` — `{"model": <gpt-5-nano → gpt-5-mini → gpt-5>, "input": ".", "max_output_tokens": 16, "reasoning": {"effort": "minimal"}, "store": false}` (minimal effort so reasoning doesn't eat the cap; `store: false` keeps probes out of the user's dashboard logs; ≈ $0.000007 per probe); limits read from `x-ratelimit-limit/remaining/reset-requests|tokens` (Go-duration resets incl. `ms`/`µs`/`ns`). Next probe model on a header-less **400 / 403 / 404** (`probeShouldTryNextModel`); **401 only** is an auth failure |
-| Codex OAuth token-endpoint statuses | 400 / 401 / 403 → `AuthError.codexSignInRejected` (final, signs out on refresh); 5xx **and any other status** (429, 408, CDN 4xx) → `.serverError(code, provider: .codex)` (transient, retried) — `CodexTokenClient` |
-| Claude OAuth token-endpoint statuses | 2xx decodable → success; 2xx undecodable → `.serverError(code)` (transient); 401 / 403 **with** an OAuth error body → `.expired` / `.invalidCode` (final); 401 / 403 **without** one → `.serverError(code)` (transient); 400 → final (`.expired` / `.unknownError`); 429, 5xx, anything else → `.serverError(code)` (transient) — `OAuthManager.interpretTokenResponse` |
+| Codex OAuth token-endpoint statuses | 400 / 401 / 403 **with** an OAuth error body → `AuthError.codexSignInRejected` (final; on refresh it ends the sign-in, account kept); 400 / 401 / 403 **without** one, 5xx **and any other status** (429, 408, CDN 4xx) → `.serverError(code, provider: .codex)` (transient, retried) — `CodexTokenClient` |
+| Claude OAuth token-endpoint statuses | 2xx decodable → success; 2xx undecodable → `.serverError(code)` (transient); 401 / 403 **with** an OAuth error body → `.expired` / `.invalidCode` (final); 401 / 403 **without** one → `.serverError(code)` (transient); 400 **with** an OAuth error body → `.expired` / `.unknownError("Auth failed: …")` (final); 400 **without** one → `.serverError(400)` (transient, since 3.6.0); 429, 5xx, anything else → `.serverError(code)` (transient) — `OAuthManager.interpretTokenResponse` |
 | GitHub Releases | `https://api.github.com/repos/KyleNesium/AIBattery/releases/latest` |
+| License (Settings → About) | `https://github.com/KyleNesium/AIBattery/blob/main/NOTICE` (`AboutSection.licenseURL`); notice line `AboutSection.legalNotice`: "© 2026 KyleNesium. Free software under the GNU GPL v3, with no warranty." |
 | Release notes (Settings → About) | `https://github.com/KyleNesium/AIBattery/releases` (`AboutSection.releasesURL`); "Download" after a Sparkle failure → `…/releases/latest` (`AboutSection.latestReleaseURL`) |
 | Sparkle Appcast | `https://kylenesium.github.io/AIBattery/appcast.xml` |
 
@@ -317,10 +318,12 @@ double its published cost, and an unlisted Haiku 5.x would have fallen to a $1/$
 ten times Haiku 5.5's rate. Retired models keep their own published rates (Opus 3/4 $15/$75,
 Claude 3 Haiku $0.25/$1.25).
 
-OpenAI / Codex (`OpenAIModelPricing`, per developers.openai.com/api/docs/pricing 2026-09-21, re-checked 2026-09-29, 2026-10-11 and 2026-11-14; cache write billed at the input rate, longest prefix wins):
+OpenAI / Codex (`OpenAIModelPricing`, per developers.openai.com/api/docs/pricing 2026-09-21, re-checked 2026-09-29, 2026-10-11, 2026-11-14 and 2026-12-08; cache write billed at the input rate, longest prefix wins):
 
 | Model prefix | Input | Output | Cache Read |
 |-------|-------|--------|------------|
+| gpt-6.2-astra | $8.00 | $40.00 | $0.40 |
+| gpt-6.2-sol | $2.00 | $10.00 | $0.10 |
 | gpt-6-astra | $10.00 | $50.00 | $1.00 |
 | gpt-6.1-sol | $2.00 | $10.00 | $0.10 |
 | gpt-6.1-terra | $1.00 | $5.00 | $0.05 |

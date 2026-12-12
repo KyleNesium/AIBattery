@@ -4,7 +4,8 @@ import Foundation
 /// Source: developers.openai.com/api/docs/pricing, read 2026-09-21, re-checked
 /// 2026-09-29 (gpt-5.4 mini/nano, gpt-6 sol/luna, gpt-4.1 + gpt-4o families added
 /// for API-key accounts, which can run any model), 2026-10-11 (gpt-6.1-sol) and 2026-11-14
-/// (gpt-6.1-terra added; the gpt-6 and gpt-5.6 rows re-read and unchanged). Shows what the
+/// (gpt-6.1-terra added; the gpt-6 and gpt-5.6 rows re-read and unchanged) and 2026-12-08
+/// (gpt-6.2-sol and gpt-6.2-astra added; the gpt-6 rows re-read and unchanged). Shows what the
 /// same tokens would cost on the pay-per-token API — ChatGPT-plan Codex users aren't
 /// billed per token, so this is subscription value, never a bill.
 ///
@@ -14,6 +15,11 @@ enum OpenAIModelPricing {
     /// Ordered longest-prefix-first so `gpt-5.6-sol` matches before `gpt-5`, and
     /// `gpt-5-mini` never falls through to the `gpt-5` row.
     static let table: [(prefix: String, pricing: ModelPricing)] = [
+        // gpt-6.2 (pricing page, 2026-12-08). Without rows both fell to the gpt-6 family rate:
+        // sol's cached input billed at twice its $0.10, astra at a quarter of its price.
+        // The -law / -healthcare variants match these rows at the same prices.
+        ("gpt-6.2-astra", rate(input: 8.00, output: 40.00, cached: 0.40)),
+        ("gpt-6.2-sol", rate(input: 2.00, output: 10.00, cached: 0.10)),
         ("gpt-6-astra", rate(input: 10.00, output: 50.00, cached: 1.00)),
         // gpt-6.1-sol: same input/output as gpt-6-sol but cached input halved to $0.10
         // (pricing page, 2026-10-11) — the family fallback would bill it at $0.20.
