@@ -19,7 +19,7 @@ Rate limits, context health and token usage for Claude Code **and** OpenAI Codex
 
 <br/>
 
-<img src="screenshots/full-popover-v3.1.0.png" width="480" alt="AI Battery open in the menu bar showing the multi-account overview: a Claude Team card with 5-hour and 7-day bars, tokens and time to limit, and a Codex Business card with its credits budget" />
+<img src="screenshots/overview-dark-light.png" width="574" alt="AI Battery's multi-account overview in dark and light mode: a Claude Team card with 5-hour and 7-day bars, tokens and its reset countdown, and a Codex Business card with its credits budget" />
 
 <p><strong>Every account's limits at a glance. Drill into any one for context health and usage trends.</strong></p>
 
@@ -94,7 +94,7 @@ OAuth 2.0 with PKCE for both providers, the same flows Claude Code and the Codex
 With two or more accounts the popover opens on an overview: one card per account.
 
 <div align="center">
-<img src="screenshots/overview.png" width="360" alt="Multi-account overview: Claude Team card with 5-hour and 7-day bars, tokens used, time to limit and reset countdown; Codex Business card with a credits budget bar and tokens used today; footer with Settings, refresh time and Quit" />
+<img src="screenshots/overview.png" width="360" alt="Multi-account overview: Claude Team card with 5-hour and 7-day bars, tokens used and reset countdown; Codex Business card with a credits budget bar and tokens used today; footer with Settings, refresh and freshness, and Quit" />
 </div>
 
 | On each card | |
@@ -162,7 +162,7 @@ Below the chart: API-equivalent cost per model, throttle count (counted per acco
 With two or more ChatGPT-backed Codex accounts, each account's charts, Projects and Context Health show that account's own turns, attributed by the account id the Codex CLI stamps on each rollout. Turns from older CLI versions carry no stamp and are hidden rather than guessed; the caption says how many. Overview cards always show the provider's full totals.
 
 <div align="center">
-<img src="screenshots/activity.png" width="360" alt="5-hour activity chart with trend arrows, throttle count, and API-equivalent cost breakdown by model" />
+<img src="screenshots/activity.png" width="360" alt="7-day activity chart with the weekly trend, peak day, and API-equivalent cost breakdown by model" />
 </div>
 
 ## API cost equivalent
