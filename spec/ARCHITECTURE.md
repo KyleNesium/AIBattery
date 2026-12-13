@@ -191,9 +191,9 @@ AIBattery/
     OverviewContentView.swift     — The multi-account face: one card per account, inset dividers, its own footer
     AccountCardView.swift         — One overview card: whole row is a Button, provider-tinted hover wash, brand-mark gesture, live dot, bar columns
     CreditBudgetSection.swift     — Codex credit-budget bar (spend-control plans) + Credits | Context toggle
-    MetricToggleView.swift        — Segmented metric picker + auto mode button + ordered modes cache
+    MetricToggleView.swift        — Segmented metric picker + auto mode button
     PopoverStateViews.swift       — PopoverErrorView, PopoverEmptyView, PopoverIdleFilteredView
-    PopoverFooterView.swift       — Footer links (provider-aware Usage/Status targets), logout confirm, status indicator, timestamp
+    PopoverFooterView.swift       — One-row footer: provider-aware Usage/Status links, status indicator, refresh + freshness, Quit
     UsageGateViews.swift          — ProjectUsageGate, InsightsGate — data-availability wrappers
     Settings/
       SettingsRow.swift           — Inline settings container: account names + sub-sections
@@ -201,16 +201,19 @@ AIBattery/
       DisplaySettingsSection.swift — Display toggles + idle session cutoff slider
       AlertSettingsSection.swift  — Status alerts + rate limit alerts
       LaunchAtLoginSection.swift  — Launch at Login toggle
-      AboutSection.swift          — App name + version, Check for Updates / Install, release notes, licence link + GPL legal notice, Sparkle error
+      AboutSection.swift          — App name + version, Check for Updates / Install, release notes, licence link (opens NOTICE), Sparkle error
     AuthView.swift                 — OAuth login screen, parameterised by provider: Claude paste-code flow / Codex browser round-trip + "Import Codex CLI login"
     TutorialOverlay.swift         — First-launch 3-step walkthrough overlay
     Components/
       GaugeBar.swift              — Reusable progress gauge bar (single GeometryReader, clamps percent 0–100, uses Layout + ThemeColors)
       GaugeRow.swift              — Shared "labelled gauge row" shell: VStack[Header HStack + GaugeBar + TimelineView footer]. Accepts headerLeading / headerTrailing / footer ViewBuilders. Owns accessibility wiring and timeline schedule. Backs UsageBar (5h/7d) and StandardLimitBar.
-      PanelPeriodicView.swift     — `TimelineView(.periodic)` that ticks only while the panel is on screen (`orderOut` never fires `onDisappear`); renders once with the current date while hidden
+      PanelPeriodicView.swift     — `TimelineView(.periodic)` that ticks only while the panel is on screen (`orderOut` never fires `onDisappear`); renders once with the current date while hidden; a view inserted while the panel is hidden starts from `PanelVisibility.isVisible` (set where `.panelDidShow` / `.panelDidDismiss` are posted) instead of ticking until the next dismiss
       ProviderBadge.swift         — The provider's bare brand mark, centred in an 18pt slot; owns the hover gesture per `AIProvider.markHoverMotion` (Claude blooms, Codex turns) and the Reduce Motion fallback
-      LiveDot.swift               — Breathing provider-coloured dot shown while a provider's CLI is active (static under Reduce Motion)
+      LiveDot.swift               — Provider-coloured dot shown while a provider's CLI is active; breathes with a Core Animation layer animation (no per-frame app work), static under Reduce Motion
       BetaBadge.swift             — Small "beta" chip with an explanatory tooltip (Projects section)
+      MiniTabs.swift              — Segmented choice in the metric tabs' style (Insights 5H | 7D | 12M; prominent: sign-in Claude | Codex)
+      RollingDigits.swift         — `View.rollingDigits(_:)`: headline percentages roll to a new value (`numericText` content transition)
+      SettingsToggle.swift        — Settings on/off row: mini system switch followed by its label
       LinkActionButton.swift      — Inline link-styled action button (Size.standard for settings, .compact for in-banner). One canonical implementation for Add Account, Test, Download, Install Update — all routed through ThemeColors.action with consistent icon/label spacing.
     UsageBarsSection.swift        — FiveHourBarSection + SevenDayBarSection rate limit bars; UsageBar.AlarmState gates throttle/limit alarm on confirmed (fresh) data
     LocalEstimateSection.swift    — Local token estimate display when unified headers unavailable (window label follows provider vocabulary)

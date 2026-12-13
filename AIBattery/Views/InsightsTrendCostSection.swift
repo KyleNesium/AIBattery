@@ -15,10 +15,12 @@ extension InsightsView {
         let data = ActivityTrendComputation.compute(mode: mode, snapshot: snapshot, monthTotals: cachedMonthTotals)
         return VStack(spacing: Spacing.inner) {
             trendRowTop(change: data.change, stat: data.stat)
-            trendRowBottom(throttleCount: data.throttleCount, peak: data.peak)
+            if data.throttleCount > 0 || data.peak != nil {
+                trendRowBottom(throttleCount: data.throttleCount, peak: data.peak)
+            }
         }
         .padding(.top, Spacing.inner)
-        .copyable(ActivityTrendComputation.copyText(data))
+        .copyable(ActivityTrendComputation.copyText(data), bleed: .horizontal)
     }
 
     // MARK: - Shared trend row builders
@@ -58,16 +60,17 @@ extension InsightsView {
                         .font(Typography.monoCaption)
                 }
                 .foregroundStyle(ThemeColors.caution)
-            } else {
-                Text("Throttled: 0×")
-                    .font(Typography.monoCaption)
-                    .foregroundStyle(ThemeColors.secondaryLabel)
+                Spacer()
             }
-            Spacer()
+            // No throttles is the normal case and says nothing: the peak takes the
+            // leading slot instead of trailing a "Throttled: 0×".
             if let peak {
                 Text(peak)
                     .font(Typography.monoCaption)
                     .foregroundStyle(ThemeColors.secondaryLabel)
+            }
+            if throttleCount == 0 {
+                Spacer()
             }
         }
     }
@@ -110,8 +113,10 @@ extension InsightsView {
                     }()
                     let copyText = "\(model.displayName)\(activeSuffix) \u{00B7} \(modelCost) \u{00B7} \(modelTokensText)\(shareSuffix)"
                     HStack(spacing: Spacing.gap) {
+                        // Projects-row type: `caption2` is a medium weight on macOS,
+                        // which drew this list heavier than the one above it.
                         Text(model.displayName)
-                            .font(Typography.tinyLabel)
+                            .font(Typography.caption)
                             .lineLimit(1)
 
                         if active {
@@ -130,11 +135,11 @@ extension InsightsView {
                             .frame(width: costColumnWidth, alignment: .trailing)
 
                         Text(modelTokensText)
-                            .font(Typography.monoCaptionSmall)
-                            .foregroundStyle(ThemeColors.tertiaryLabel)
+                            .font(Typography.monoCaption)
+                            .foregroundStyle(ThemeColors.secondaryLabel)
                             .frame(width: tokenColumnWidth, alignment: .trailing)
                     }
-                    .copyable(copyText)
+                    .copyable(copyText, bleed: .horizontal)
                     .accessibilityElement(children: .combine)
                     .accessibilityLabel("\(model.displayName)\(active ? ", active" : ""), \(modelCost), \(modelTokensText) tokens\(shareSuffix)")
                 }

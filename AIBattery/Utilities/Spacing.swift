@@ -55,10 +55,11 @@ enum Layout {
     /// Activity/token health chart height (ActivityChartView — 4 uses).
     static let chartHeight: CGFloat = 50
 
-    /// Progress bar height in UsageBar and TokenHealthSection.
-    static let barHeight: CGFloat = 8
+    /// Gauge height (`GaugeBar`). 6pt, down from 8 in 3.6.1: with capsule ends the 8pt
+    /// bar read as a slab beside 10–12pt text; at 6 it is a line you read along.
+    static let barHeight: CGFloat = 6
 
-    /// Progress bar corner radius.
+    /// Corner radius of the small "binding" badge. The gauges themselves are capsules.
     static let barCornerRadius: CGFloat = 3
 
     /// Chevron button tap target frame (CollapsibleSectionHeader).
@@ -141,6 +142,8 @@ enum Layout {
 
     /// Activity mode segmented picker width.
     static let activityModePickerWidth: CGFloat = 120
+    /// The sign-in screen's Claude | Codex tabs (`MiniTabs`, prominent).
+    static let authProviderTabsWidth: CGFloat = 160
 
     /// Project list index column width.
     static let indexColumn: CGFloat = 14
@@ -242,8 +245,11 @@ enum Layout {
 /// Centralizes the two dominant animation durations found across the codebase.
 /// Pattern matches ThemeColors/Typography/Spacing: caseless enum as namespace.
 enum MotionConstants {
-    /// The live dot's breath: slow, symmetric, forever. Slow enough to be peripheral.
-    static let breathe: Animation = .easeInOut(duration: 1.6).repeatForever(autoreverses: true)
+    /// One half of the live dot's breath (seconds), ease-in-out, autoreversing forever.
+    /// Slow enough to be peripheral. Run as a Core Animation layer animation (see
+    /// `LiveDot`) — never as a SwiftUI `repeatForever`, which re-lays out the popover
+    /// every frame.
+    static let breatheDuration: CFTimeInterval = 1.6
 
     /// Standard section expand/collapse and metric value animation: 0.15s easeOut.
     static let standard: Animation = .easeOut(duration: 0.15)
@@ -356,11 +362,15 @@ enum MotionConstants {
 
     // MARK: - State timing (non-animation durations)
 
+    /// The popover's fade-in on show: window alpha 0 → 1, ease-out. Short enough to
+    /// read as "arrives" rather than "animates"; skipped under Reduce Motion.
+    static let panelFadeIn: TimeInterval = 0.12
+
+    /// How long an account's remove × stays armed after its first click (nanoseconds).
+    static let removeConfirmNs: UInt64 = 3_000_000_000
+
     /// Clipboard "copied" feedback icon display duration (nanoseconds).
     static let clipboardFeedbackNs: UInt64 = 1_500_000_000
-
-    /// Logout confirmation revert timeout (nanoseconds).
-    static let logoutConfirmNs: UInt64 = 3_000_000_000
 
     /// Update check success message display duration (nanoseconds).
     static let updateCheckMessageNs: UInt64 = 2_500_000_000

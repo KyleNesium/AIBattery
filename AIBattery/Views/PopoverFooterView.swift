@@ -1,5 +1,12 @@
 import SwiftUI
 
+/// The detail view's footer: one row. The active provider's two links on the left —
+/// Usage and Status — then how fresh the numbers are, then Quit.
+///
+/// Signing out is not here. It sat between Status and Quit until 3.6.1, which made the
+/// row five items wide with a second line under it for the timestamp, and put a
+/// destructive action one slip from Quit. Removing an account lives in Settings, next
+/// to the account it removes.
 struct PopoverFooterView: View {
     let systemStatus: ClaudeSystemStatus?
     /// Active account's provider — drives the Usage/Status link targets and copy.
@@ -11,14 +18,14 @@ struct PopoverFooterView: View {
     var isShowingCachedData: Bool = false
     let rateLimitSource: RateLimitSource?
     let footerMessage: String?
-    @Binding var showLogoutConfirm: Bool
-    let onLogout: () -> Void
-    let onRequestLogout: () -> Void
+    let onRefresh: () -> Void
+
     var body: some View {
-        VStack(spacing: Spacing.gap) {
-            // Links row
-            HStack(spacing: Spacing.medium) {
-                // Usage Dashboard
+        VStack(alignment: .leading, spacing: Spacing.gap) {
+            // `gap`, not `medium`: with the ↻ the row needs those points back at 275pt.
+            HStack(spacing: Spacing.gap) {
+                // No "opens in browser" arrow on either: the underline on hover says
+                // link, and two arrows were a third of the row's ink.
                 FooterLink(
                     icon: "chart.bar",
                     label: "Usage",
@@ -40,40 +47,37 @@ struct PopoverFooterView: View {
                     statusDot
                 }
 
-                Spacer()
+                Spacer(minLength: Spacing.inner)
 
-                // Logout (active account) — two-tap confirmation
-                FooterLink(
-                    icon: showLogoutConfirm ? "exclamationmark.triangle" : "rectangle.portrait.and.arrow.right",
-                    label: showLogoutConfirm ? "Confirm?" : "Logout",
-                    accessibilityLabel: showLogoutConfirm ? "Confirm logout" : "Logout",
-                    accessibilityHint: "Sign out of active \(provider.displayName) account",
-                    showsExternalArrow: false,
-                    foregroundOverride: showLogoutConfirm ? ThemeColors.danger : nil,
-                    action: {
-                        if showLogoutConfirm {
-                            onLogout()
-                        } else {
-                            onRequestLogout()
-                        }
+                // The overview footer's freshness cluster, so both faces refresh the
+                // same way: ↻ then the elapsed time, a spinner in its place meanwhile.
+                HStack(spacing: Spacing.gap) {
+                    RefreshButton(action: onRefresh)
+                        .help("Refresh (R)")
+                    if isLoading {
+                        ProgressView()
+                            .scaleEffect(0.4)
+                            .frame(width: Layout.spinnerSize, height: Layout.spinnerSize)
+                    } else if let lastFetch = lastFreshFetch {
+                        RelativeTimeText(
+                            date: lastFetch,
+                            isStale: isShowingCachedData,
+                            staleTooltip: Self.staleTooltip(source: rateLimitSource, lastFresh: lastFetch)
+                        )
                     }
-                )
-                .animation(MotionConstants.snappy, value: showLogoutConfirm)
+                }
 
-                // Quit
                 FooterLink(
                     icon: "xmark.circle",
                     label: "Quit",
                     tooltip: "Quit (⌘Q)",
                     accessibilityLabel: "Quit AI Battery",
                     accessibilityHint: "Quit application",
-                    showsExternalArrow: false,
-                    foregroundOverride: ThemeColors.secondaryLabel,
                     action: { NSApplication.shared.terminate(nil) }
                 )
             }
 
-            // Active incident banner replaces timestamp when visible
+            // Only when there is something to say: an incident, or a fetch error.
             if let names = systemStatus?.incidentNames, !names.isEmpty {
                 HStack(spacing: Spacing.inner) {
                     Image(systemName: "exclamationmark.triangle.fill")
@@ -81,39 +85,16 @@ struct PopoverFooterView: View {
                         .foregroundStyle(statusColor)
                     MarqueeText(texts: names, color: statusColor)
                 }
-            } else {
-                VStack(alignment: .leading, spacing: Spacing.micro) {
-                    HStack {
-                        Spacer()
-                        if isLoading {
-                            ProgressView()
-                                .scaleEffect(0.4)
-                                .frame(width: Layout.spinnerSize, height: Layout.spinnerSize)
-                        }
-                        if let lastFetch = lastFreshFetch {
-                            RelativeTimeText(
-                                date: lastFetch,
-                                isStale: isShowingCachedData,
-                                staleTooltip: Self.staleTooltip(source: rateLimitSource, lastFresh: lastFetch)
-                            )
-                        } else if isLoading {
-                            Text("Updating…")
-                                .font(Typography.monoTiny)
-                                .foregroundStyle(ThemeColors.tertiaryLabel)
-                        }
-                    }
-                    if let footerMessage {
-                        HStack(spacing: Spacing.gap) {
-                            Image(systemName: "exclamationmark.triangle")
-                                .font(Typography.tinyLabel)
-                                .foregroundStyle(ThemeColors.caution)
-                            Text(footerMessage)
-                                .font(Typography.tinyLabel)
-                                .foregroundStyle(ThemeColors.secondaryLabel)
-                        }
-                        .copyable(footerMessage)
-                    }
+            } else if let footerMessage {
+                HStack(spacing: Spacing.gap) {
+                    Image(systemName: "exclamationmark.triangle")
+                        .font(Typography.tinyLabel)
+                        .foregroundStyle(ThemeColors.caution)
+                    Text(footerMessage)
+                        .font(Typography.tinyLabel)
+                        .foregroundStyle(ThemeColors.secondaryLabel)
                 }
+                .copyable(footerMessage)
             }
         }
         .padding(.horizontal, Spacing.sectionHorizontal)
@@ -240,10 +221,6 @@ struct PopoverFooterView: View {
     }
 }
 
-/// Displays "Updated Xs/Xm/Xh ago" — uses TimelineView (only renders while in view hierarchy).
-/// The popover's orderOut removes the view from the hierarchy, so this naturally stops ticking.
-/// When `isStale` is true, shows "Cached" prefix to indicate rate limits may be outdated
-/// (e.g., when API returns 429 without rate limit headers during heavy throttling).
 extension PopoverFooterView {
     /// Why the footer says "Cached", in the active provider's terms. The Claude path is
     /// cached when Anthropic rate-limits the probes; the Codex path when OpenAI's usage
@@ -261,13 +238,15 @@ extension PopoverFooterView {
     }
 }
 
+/// How old the numbers are — just the elapsed time ("4m ago"); the tooltip and the
+/// accessibility label carry "Updated". Stale data keeps its word, "Cached 4m ago" in
+/// the caution colour, because that state must not rest on colour alone.
+/// Ticks through `PanelPeriodicView`, so only while the panel is on screen.
 private struct RelativeTimeText: View {
     let date: Date
     var isStale: Bool = false
     var staleTooltip: String? = nil
 
-    /// The 10 s tick is only worth paying while the panel is on screen — see
-    /// `PanelPeriodicView`.
     var body: some View {
         PanelPeriodicView(every: 10) { _ in
             label
@@ -275,13 +254,17 @@ private struct RelativeTimeText: View {
     }
 
     private var label: some View {
-        Text(isStale
-            ? "Cached \(PopoverFooterView.relativeTime(date))"
-            : "Updated \(PopoverFooterView.relativeTime(date))")
+        let elapsed = PopoverFooterView.relativeTime(date)
+        // "Cached 4m", not "Cached 4m ago": beside the ↻ the full phrase pushed the row
+        // past 275pt and clipped Quit. The tooltip and VoiceOver keep the whole phrase.
+        return Text(isStale ? "Cached \(elapsed.replacingOccurrences(of: " ago", with: ""))" : elapsed)
             .font(Typography.monoTiny)
             .foregroundStyle(isStale ? ThemeColors.caution : ThemeColors.tertiaryLabel)
+            .lineLimit(1)
+            .fixedSize()
             .help(isStale
                 ? (staleTooltip ?? "Rate limits may be stale — API is rate-limiting probes. Last fresh: \(PopoverFooterView.absoluteTime(date))")
-                : "Last fetched: \(PopoverFooterView.absoluteTime(date))")
+                : "Updated \(elapsed) (\(PopoverFooterView.absoluteTime(date)))")
+            .accessibilityLabel(isStale ? "Cached \(elapsed)" : "Updated \(elapsed)")
     }
 }

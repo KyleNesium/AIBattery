@@ -44,19 +44,30 @@ enum ThemeColors {
         isColorblind = resolveColorblind()
     }
 
-    /// Amber color constant used across both colorblind palettes.
-    static let amber = Color(red: 1.0, green: 0.75, blue: 0.0)
+    // MARK: - Light-mode palette
 
-    /// Gold for the 50–80% bar range, deepened in light mode.
-    ///
-    /// `systemYellow` is almost exactly as light as the bar's own track once that track
-    /// composites over the light panel background, so the fill and the empty remainder
-    /// came out at roughly the same luminance and the bar read as empty — in the most
-    /// common non-trivial state a user is ever in. The menu-bar path already solved this
-    /// with `menuBarGold` for the same reason (see `barNSColor(percent:isDarkMenuBar:)`);
-    /// the popover simply never got the same treatment. Dark mode keeps `systemYellow`,
-    /// which has ample contrast against the dark panel.
-    private static let gold = adaptive(light: menuBarGold, dark: .systemYellow)
+    // The system colours are tuned for dark backgrounds. On the light panel systemGreen
+    // and systemOrange are about as bright as a grey bar track (~1.05:1 against the old
+    // 30% track, so a bar read by hue alone) and ~2:1 as text. Light mode gets its own
+    // deeper set instead; each clears 3:1 against the light track and 4.5:1 against the
+    // panel as text, and `ThemeColorsTests` computes both from these constants. Opaque
+    // sRGB, not dynamic, so tests can read them off the main thread.
+    static let lightGreen = NSColor(srgbRed: 0x1A / 255, green: 0x7F / 255, blue: 0x37 / 255, alpha: 1)
+    static let lightGold = NSColor(srgbRed: 0x92 / 255, green: 0x68 / 255, blue: 0x00 / 255, alpha: 1)
+    static let lightOrange = NSColor(srgbRed: 0xBE / 255, green: 0x4E / 255, blue: 0x00 / 255, alpha: 1)
+    static let lightRed = NSColor(srgbRed: 0xD0 / 255, green: 0x00 / 255, blue: 0x18 / 255, alpha: 1)
+    static let lightBlue = NSColor(srgbRed: 0x00 / 255, green: 0x64 / 255, blue: 0xD2 / 255, alpha: 1)
+    static let lightTeal = NSColor(srgbRed: 0x00 / 255, green: 0x76 / 255, blue: 0x84 / 255, alpha: 1)
+    static let lightAmber = NSColor(srgbRed: 0x9C / 255, green: 0x64 / 255, blue: 0x00 / 255, alpha: 1)
+    static let lightPurple = NSColor(srgbRed: 0x96 / 255, green: 0x28 / 255, blue: 0xB4 / 255, alpha: 1)
+    static let lightPalette = [lightGreen, lightGold, lightOrange, lightRed, lightBlue, lightTeal, lightAmber, lightPurple]
+
+    /// Amber for both colorblind palettes; deepened in light mode like the rest.
+    static let amber = adaptive(light: lightAmber, dark: NSColor(srgbRed: 1.0, green: 0.75, blue: 0.0, alpha: 1))
+
+    /// Gold for the 50–80% bar range. `systemYellow` on the light panel is lighter than
+    /// the track itself, so light mode takes `lightGold`.
+    private static let gold = adaptive(light: lightGold, dark: .systemYellow)
 
     /// Creates a SwiftUI Color that adapts between light and dark appearance.
     static func adaptive(light: NSColor, dark: NSColor) -> Color {
@@ -65,32 +76,33 @@ enum ThemeColors {
         })
     }
 
-    /// Orange for the 80–95% bar range. Uses system orange in both modes —
-    /// the opaque light-mode background provides enough contrast.
-    private static let deepOrange = Color(nsColor: .systemOrange)
-
-    /// System colors wrapped as SwiftUI Color — matches barNSColor exactly.
-    private static let sysGreen = Color(nsColor: .systemGreen)
-    private static let sysRed = Color(nsColor: .systemRed)
-    private static let sysBlue = Color(nsColor: .systemBlue)
-    private static let sysCyan = Color(nsColor: .systemTeal)
-    private static let sysPurple = Color(nsColor: .systemPurple)
+    /// The status palette: the system colour in dark mode, the deeper light-mode one in
+    /// light mode. Every status, bar, band and trend colour in the popover is one of these.
+    static let green = adaptive(light: lightGreen, dark: .systemGreen)
+    static let orange = adaptive(light: lightOrange, dark: .systemOrange)
+    static let red = adaptive(light: lightRed, dark: .systemRed)
+    static let blue = adaptive(light: lightBlue, dark: .systemBlue)
+    /// Colorblind mid band (bars).
+    private static let teal = adaptive(light: lightTeal, dark: .systemTeal)
+    /// Colorblind "degraded" / trend ↓ — the cyan roles.
+    private static let cyan = adaptive(light: lightTeal, dark: .systemCyan)
+    static let purple = adaptive(light: lightPurple, dark: .systemPurple)
 
     /// Color for a usage percentage (0–100).
     static func barColor(percent: Double) -> Color {
         if isColorblind {
             switch percent {
-            case 0..<50: return sysBlue
-            case 50..<80: return sysCyan
+            case 0..<50: return blue
+            case 50..<80: return teal
             case 80..<95: return amber
-            default: return sysPurple
+            default: return purple
             }
         }
         switch percent {
-        case 0..<50: return sysGreen
+        case 0..<50: return green
         case 50..<80: return gold
-        case 80..<95: return deepOrange
-        default: return sysRed
+        case 80..<95: return orange
+        default: return red
         }
     }
 
@@ -98,16 +110,16 @@ enum ThemeColors {
     static func bandColor(_ band: HealthBand) -> Color {
         if isColorblind {
             switch band {
-            case .green: return .blue
+            case .green: return blue
             case .orange: return amber
-            case .red: return .purple
+            case .red: return purple
             case .unknown: return .gray
             }
         }
         switch band {
-        case .green: return .green
-        case .orange: return deepOrange
-        case .red: return .red
+        case .green: return green
+        case .orange: return orange
+        case .red: return red
         case .unknown: return .gray
         }
     }
@@ -116,49 +128,46 @@ enum ThemeColors {
     static func statusColor(_ indicator: StatusIndicator) -> Color {
         if isColorblind {
             switch indicator {
-            case .operational: return .blue
-            case .degradedPerformance: return .cyan
-            case .maintenance: return .blue
+            case .operational: return blue
+            case .degradedPerformance: return cyan
+            case .maintenance: return blue
             case .partialOutage: return amber
-            case .majorOutage: return .purple
+            case .majorOutage: return purple
             case .unknown: return .gray
             }
         }
         switch indicator {
-        case .operational: return .green
+        case .operational: return green
         case .degradedPerformance: return gold
-        case .maintenance: return .blue
-        case .partialOutage: return deepOrange
-        case .majorOutage: return .red
+        case .maintenance: return blue
+        case .partialOutage: return orange
+        case .majorOutage: return red
         case .unknown: return .gray
         }
     }
 
     /// Accent color for charts and data visualizations.
     static var chartAccent: Color {
-        isColorblind ? .blue : Color(nsColor: .systemOrange)
+        isColorblind ? blue : orange
     }
 
     /// Color for the "caution" semantic (idle badges, staleness, warnings).
     static var caution: Color {
-        if isColorblind {
-            return amber
-        }
-        return deepOrange
+        isColorblind ? amber : orange
     }
 
     /// Color for trend direction arrows.
     static func trendColor(_ direction: TrendDirection) -> Color {
         switch direction {
-        case .up: isColorblind ? amber : .orange
-        case .down: isColorblind ? .cyan : .green
+        case .up: isColorblind ? amber : orange
+        case .down: isColorblind ? cyan : green
         case .flat: .primary.opacity(0.5)
         }
     }
 
     /// Color for danger/error states (throttled, auth errors, critical warnings).
     static var danger: Color {
-        isColorblind ? .purple : .red
+        isColorblind ? purple : red
     }
 
     /// Color for interactive links and action buttons.
@@ -166,12 +175,12 @@ enum ThemeColors {
 
     /// Color for the update-available arrow.
     static var updateAvailable: Color {
-        isColorblind ? amber : Color(nsColor: .systemYellow)
+        isColorblind ? amber : gold
     }
 
     /// Color for success confirmations (e.g. "Up to date", "Reset").
     static var success: Color {
-        isColorblind ? .blue : .green
+        isColorblind ? blue : green
     }
 
     // MARK: - Text label colors
@@ -202,20 +211,26 @@ enum ThemeColors {
 
     // MARK: - Interactive state colors
 
-    /// Tint of the provider badge behind the header chip's symbol — Anthropic's
-    /// terracotta for Claude, OpenAI's green for Codex. Plain literals (not dynamic
+    /// Tint of the provider's mark and everything lit in its colour — Anthropic's
+    /// terracotta for Claude; for Codex `Color.primary`, because OpenAI's mark is
+    /// monochrome (white on dark, black on light) and the green used until 3.6.1 is not
+    /// a colour OpenAI uses. A literal and a SwiftUI semantic colour (not dynamic
     /// NSColors) so they are safe to compare off-main in tests.
     ///
-    /// Carried at `providerTintOpacity` rather than full strength: these are the only
-    /// saturated colours in an otherwise monochrome popover, and at 1.0 the terracotta
-    /// and green pulled the eye before the numbers did. Everything provider-tinted draws
-    /// from here — mark, glow, live dot, card wash, chevron — so softening it once keeps
-    /// them in step instead of drifting apart one call site at a time.
+    /// The terracotta is carried at `providerTintOpacity` rather than full strength: it
+    /// is the only saturated colour in an otherwise monochrome popover, and at 1.0 it
+    /// pulled the eye before the numbers did. The Codex tint has no saturation to soften,
+    /// and a dimmed white reads as a disabled mark. Everything provider-tinted draws
+    /// from here — mark, glow, live dot, card wash, chevron — so they stay in step
+    /// instead of drifting apart one call site at a time.
     static func providerBadge(_ provider: AIProvider) -> Color {
-        providerBadgeOpaque(provider).opacity(providerTintOpacity)
+        switch provider {
+        case .claude: providerBadgeOpaque(provider).opacity(providerTintOpacity)
+        case .codex: providerBadgeOpaque(provider)
+        }
     }
 
-    /// How present the provider colours are. Lower than it looks: the tint still has to
+    /// How present Claude's terracotta is. Lower than it looks: the tint still has to
     /// survive on the thin strokes and small marks that use it, so this is a softening,
     /// not a fade.
     static let providerTintOpacity: Double = 0.78
@@ -225,7 +240,7 @@ enum ThemeColors {
     static func providerBadgeOpaque(_ provider: AIProvider) -> Color {
         switch provider {
         case .claude: Color(red: 0.85, green: 0.47, blue: 0.34)
-        case .codex: Color(red: 0.06, green: 0.64, blue: 0.50)
+        case .codex: .primary
         }
     }
 
@@ -251,10 +266,11 @@ enum ThemeColors {
     /// stronger affordance reads as stronger.
     static let copyableHoverFillAlpha: Double = 0.10
 
-    /// Bar-gauge track. The light value is 0.30, not the original 0.14: at 0.14 every bar
-    /// fill measured under 3:1 against its own track (green 1.47, orange 1.48, red
-    /// 2.39), failing WCAG non-text contrast in daylight. Dark mode already passed.
-    static let trackFillLightAlpha: Double = 0.30
+    /// Bar-gauge track. Light 0.10: contrast against the fill comes from the deeper
+    /// light-mode palette, not a dark track. 0.14 measured under 3:1 against the system
+    /// fills, and 0.30 was worse still — a 30% grey is as bright as systemGreen, so the
+    /// bar read by hue alone and sat on the panel as a heavy slab.
+    static let trackFillLightAlpha: Double = 0.10
     static let trackFillDarkAlpha: Double = 0.1
 
     /// Subtle badge background (e.g. the "beta" label).
@@ -320,28 +336,37 @@ enum ThemeColors {
     /// the hairline stroke, not the fill, is what gives the row its shape.
     ///
     /// The fill is the *body* of that wash and stays fainter than the edge: past about
-    /// 0.1 the orange and green read as a coloured panel laid over the card and compete
+    /// 0.1 the tint reads as a coloured panel laid over the card and compete
     /// with the bars inside it. Both were lifted a step (0.04 → 0.07, 0.18 → 0.24) after
     /// the quieter pair barely registered on a bright desktop; the gap between them is
-    /// what keeps the row shaped by its hairline rather than filled in.
-    static let rowHoverTintOpacity: Double = 0.07
-    static let rowHoverStrokeOpacity: Double = 0.24
+    /// what keeps the row shaped by its hairline rather than filled in. Lowered a notch
+    /// again in 3.6.1 (0.07 → 0.05, 0.24 → 0.18) on Kyle's review that the hover still
+    /// glowed too much once the rest of the popover went quieter; the gap is kept.
+    static let rowHoverTintOpacity: Double = 0.05
+    static let rowHoverStrokeOpacity: Double = 0.18
     /// How far the "beta" label sits behind the tertiary label it is drawn in.
     static let betaBadgeOpacity: Double = 0.75
 
     /// Glow behind a navigation chevron on hover, in the account's own colour — the
-    /// chevron lights up rather than sitting in a box.
-    static let chevronGlowOpacity: Double = 0.95
+    /// chevron lights up rather than sitting in a box. 0.95 until 3.6.1, then lowered in
+    /// two passes on Kyle's review: at near-full strength the bloom read as a neon halo
+    /// next to the quieter popover, and 0.5 was still too loud.
+    static let chevronGlowOpacity: Double = 0.3
 
     /// Low point of the live dot's breath. High enough that it never looks switched off.
     static let liveDotDimOpacity: Double = 0.55
 
     /// Bloom behind a hovered brand mark, in the provider's own colour. Lower than the
     /// chevron's glow: the mark is a dense shape rather than a thin glyph, so the same
-    /// strength would spill past it into a halo.
-    static let markGlowOpacity: Double = 0.55
+    /// strength would spill past it into a halo. 0.55 until 3.6.1, lowered with the
+    /// chevron's so the hover stays a hint rather than a highlight.
+    static let markGlowOpacity: Double = 0.2
 
     static let subtleElementOpacity: Double = 0.12
+
+    /// White highlight along the top of a gauge fill, fading to nothing at the bottom.
+    /// Faint: it should register as a surface catching light, never as a second colour.
+    static let barHighlightOpacity: Double = 0.22
 
     /// Subtle border/stroke opacity (banner outlines).
     static let subtleStrokeOpacity: Double = 0.35
@@ -363,6 +388,9 @@ enum ThemeColors {
 
     // MARK: - Panel background
 
+    /// The light panel's white level, named so the contrast tests can composite against it.
+    static let panelLightWhite: CGFloat = 0.965
+
     /// Panel background that matches native macOS dark mode panels (Battery, Wi-Fi).
     /// Dark mode: rgb(28,28,30) — the standard system dark panel color.
     /// Light mode: rgb(246,246,246) — standard system light panel color.
@@ -372,7 +400,7 @@ enum ThemeColors {
     /// through rather than frosted glass, and it costs text contrast over a busy
     /// wallpaper for no gain.
     static let panelBackground: Color = adaptive(
-        light: NSColor(white: 0.965, alpha: 1.0),
+        light: NSColor(white: panelLightWhite, alpha: 1.0),
         dark: NSColor(red: 0.11, green: 0.11, blue: 0.118, alpha: 1.0)
     )
 
@@ -392,13 +420,7 @@ enum ThemeColors {
 
     // MARK: - Track & background colors
 
-    /// Background for bar gauge tracks.
-    ///
-    /// The light value is 0.30, not 0.14: at 0.14 every bar fill measured under 3:1
-    /// against its own track (green 1.47, orange 1.48, red 2.39), so the boundary
-    /// between "used" and "remaining" failed WCAG's non-text contrast minimum for a
-    /// sighted user in daylight. Darkening the track lifts all four past 3:1 without
-    /// touching the palette. Dark mode already passed.
+    /// Background for bar gauge tracks. See `trackFillLightAlpha` for the light value.
     static let trackFill: Color = adaptive(
         light: NSColor(white: 0.0, alpha: trackFillLightAlpha),
         dark: NSColor(white: 1.0, alpha: trackFillDarkAlpha)

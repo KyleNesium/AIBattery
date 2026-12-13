@@ -177,6 +177,9 @@ struct AccountCardTests {
         #expect(cards[0].worstPercent == 61)
         #expect(cards[1].bars.map(\.label) == ["Requests", "Tokens"])
         #expect(cards[1].worstPercent == 80)
+        // A lone bar that repeats the headline drops its own percent; two bars keep theirs.
+        #expect(!cards[0].rowShowsPercent)
+        #expect(cards[1].rowShowsPercent)
     }
 
     @Test func rows_balanceOnlyBudget_staysWindowed_andEstimatesTimeToLimit() {

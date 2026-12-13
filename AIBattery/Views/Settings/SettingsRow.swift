@@ -5,6 +5,10 @@ struct SettingsRow: View {
     let viewModel: UsageViewModel
     @ObservedObject var accountStore: AccountStore
     let onAddAccount: (AIProvider) -> Void
+    /// The account whose × has been clicked once. A second click removes it; the first
+    /// only arms, because the × signs out with no undo and sits beside a text field.
+    @State private var removeArmedId: String?
+    @State private var removeRevertTask: Task<Void, Never>?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.gap) {
@@ -23,7 +27,7 @@ struct SettingsRow: View {
             // "up to 3 accounts per provider"). Stacked: side by side at 275pt each label
             // wrapped to two lines ("Add Claude / Account…"), so a stack costs no height.
             // At both caps the whole row goes — otherwise it is two spacers, i.e. a bare
-            // gap above the caption.
+            // gap. The cap itself is in each link's tooltip, not a caption line.
             if accountStore.canAddAccount(provider: .claude) || accountStore.canAddAccount(provider: .codex) {
                 HStack(alignment: .top, spacing: Spacing.section) {
                     Spacer().frame(width: Layout.settingsLabel)
@@ -32,12 +36,6 @@ struct SettingsRow: View {
                     }
                     Spacer()
                 }
-            }
-            HStack(spacing: Spacing.section) {
-                Spacer().frame(width: Layout.settingsLabel)
-                Text("Up to \(AccountStore.maxAccountsPerProvider) accounts per provider.")
-                    .font(Typography.tinyLabel)
-                    .foregroundStyle(ThemeColors.tertiaryLabel)
             }
 
             StyledDivider()
@@ -60,7 +58,7 @@ struct SettingsRow: View {
             LinkActionButton(
                 label: "Add Claude Account…",
                 icon: "plus.circle",
-                help: "Sign in with another Claude account",
+                help: "Sign in with another Claude account (up to \(AccountStore.maxAccountsPerProvider))",
                 accessibilityLabel: "Add another Claude account",
                 action: { onAddAccount(.claude) }
             )
@@ -69,7 +67,7 @@ struct SettingsRow: View {
             LinkActionButton(
                 label: "Add Codex Account…",
                 icon: "plus.circle",
-                help: "Sign in with a Codex (ChatGPT or OpenAI API key) account",
+                help: "Sign in with a Codex (ChatGPT or OpenAI API key) account (up to \(AccountStore.maxAccountsPerProvider))",
                 accessibilityLabel: "Add a Codex account",
                 action: { onAddAccount(.codex) }
             )
@@ -106,26 +104,38 @@ struct SettingsRow: View {
                 persisted: account.displayName ?? ""
             )
             .accessibilityLabel("Display name for \(identity)")
-            if accountStore.accounts.count > 1 {
-                Button(action: {
-                    let wasActive = accountStore.activeAccountId == account.id
-                    OAuthManager.shared.signOut(accountId: account.id)
-                    // Removing the ACTIVE account silently repoints `activeAccountId` at
-                    // `accounts.first`; without this the view model keeps serving the
-                    // removed account's snapshot under the new account's identity.
-                    if wasActive {
-                        viewModel.syncToActiveAccount()
+            // Always there, the last account included: this is the only place an
+            // account is signed out and removed, since the footer no longer has Logout.
+            let armed = removeArmedId == account.id
+            Button(action: {
+                removeRevertTask?.cancel()
+                guard armed else {
+                    removeArmedId = account.id
+                    removeRevertTask = Task {
+                        try? await Task.sleep(nanoseconds: MotionConstants.removeConfirmNs)
+                        guard !Task.isCancelled else { return }
+                        removeArmedId = nil
                     }
-                }) {
-                    Image(systemName: "xmark.circle")
-                        .font(Typography.tinyLabel)
-                        .foregroundStyle(ThemeColors.secondaryLabel)
+                    return
                 }
-                .buttonStyle(.plain)
-                .help("Remove \(identity)")
-                .accessibilityLabel("Remove \(identity)")
-                .accessibilityHint("Signs out and removes this account")
+                removeArmedId = nil
+                let wasActive = accountStore.activeAccountId == account.id
+                OAuthManager.shared.signOut(accountId: account.id)
+                // Removing the ACTIVE account silently repoints `activeAccountId` at
+                // `accounts.first`; without this the view model keeps serving the
+                // removed account's snapshot under the new account's identity.
+                if wasActive {
+                    viewModel.syncToActiveAccount()
+                }
+            }) {
+                Image(systemName: armed ? "xmark.circle.fill" : "xmark.circle")
+                    .font(Typography.tinyLabel)
+                    .foregroundStyle(armed ? ThemeColors.danger : ThemeColors.secondaryLabel)
             }
+            .buttonStyle(.plain)
+            .help(armed ? "Click again to remove \(identity)" : "Remove \(identity)")
+            .accessibilityLabel(armed ? "Confirm removing \(identity)" : "Remove \(identity)")
+            .accessibilityHint(armed ? "Signs out and removes this account" : "Press twice to sign out and remove this account")
         }
     }
 }

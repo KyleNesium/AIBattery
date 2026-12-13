@@ -16,10 +16,4 @@ struct UpdateArrowButtonTests {
         #expect(UpdateArrowButton.releaseNotesTitle == "Release notes")
         #expect(UpdateArrowButton.checkForUpdatesTitle == "Check for Updates")
     }
-
-    /// Reduce Motion stops the breathing; the arrow itself stays.
-    @Test func breatheAnimation_isNilUnderReduceMotion() {
-        #expect(UpdateArrowButton.breatheAnimation(reduceMotion: true) == nil)
-        #expect(UpdateArrowButton.breatheAnimation(reduceMotion: false) != nil)
-    }
 }

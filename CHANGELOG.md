@@ -1,5 +1,47 @@
 # Changelog
 
+## [3.6.1] — 2026-12-13
+
+### Fixed
+- **The "live" dot no longer costs CPU.** While a CLI was in use, the breathing dot made
+  the app redraw the whole popover every frame: 61% of a CPU core with the popover open,
+  and about 5% with it closed. It now breathes through Core Animation, which costs the
+  app nothing, open or closed. The update arrow no longer breathes for the same reason.
+- **The overview no longer opens blank after launch.** Its cards waited for a fresh fetch
+  that runs only after the Keychain read and a full scan of the local session logs — 10+
+  seconds with large logs. They now open on each account's last reading, marked cached,
+  and update when the fetch lands.
+- Two once-a-minute timers in the Context section kept firing after the popover closed;
+  they now stop with it. A clock that first appears while the popover is closed (a reading
+  that lands after you close it) no longer ticks until the next time you close it.
+
+### Changed
+- **Codex is white, not green.** OpenAI's mark is monochrome, so the Codex mark, live dot,
+  card wash and hover glow are now white (black in light mode).
+- **Quieter popover.** System typeface with tabular digits in place of the monospaced one,
+  thinner rounded bars, switches in Settings, one edge for every section of the detail
+  view, range tabs in Insights that match the tabs above, and percentages that roll to
+  their new value. "Throttled: 0×" is no longer shown, hover glows are softer, and a
+  plan name that doesn't fit beside an account's name is hidden instead of cut off. The sign-in
+  screen drops a paragraph that repeated its own heading. Model rows in Insights use the
+  same type as Projects rows, a card with one bar no longer prints its percentage twice,
+  and a trend reads "↓ 50%" rather than "↓ -50%". The Codex Credits bar ends on its
+  percentage like every other bar, and the Context section drops a bracketed hint that
+  repeated the warning under it.
+- **Light mode has its own colours.** macOS's green and orange are tuned for dark
+  backgrounds: on the light popover the bars' green was as bright as their grey track, and
+  orange and green text was hard to read. Light mode now uses deeper greens, golds,
+  oranges and reds on a much lighter track, so every bar and warning reads clearly.
+- **One style throughout.** Every section title has the same weight, the sign-in screen's
+  Claude | Codex picker matches the tabs above the bars, and the detail view's footer has
+  the same ↻ refresh as the overview's (the one hidden inside Context is gone).
+  Settings → About drops the licence sentence under its links: the License link opens
+  the notice.
+- **The popover fades in** over a tenth of a second instead of popping (not under Reduce
+  Motion).
+- **One-row footer.** Usage, Status, last update and Quit. Logout is gone from the footer:
+  remove an account with the × beside it in Settings, which now takes two clicks.
+
 ## [3.6.0] — 2026-12-12
 
 ### Fixed

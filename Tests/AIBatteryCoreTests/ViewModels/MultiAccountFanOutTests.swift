@@ -368,4 +368,27 @@ struct MultiAccountFanOutExclusionTests {
         #expect(fetcher.fetchedIDs.isEmpty)
         #expect(result == nil)
     }
+
+    // MARK: - Launch paint from cache
+
+    /// The overview's cards open on each account's cached reading instead of waiting
+    /// for the first fan-out, which lands only after the Keychain read and a cold scan
+    /// of the local logs (10+ seconds with large logs). Accounts with nothing cached,
+    /// or no known provider, are left out rather than shown as an empty reading.
+    @Test func cachedReadings_seedEveryAccountWithACache_markedCached() {
+        let fetchedAt = Date(timeIntervalSince1970: 1_800_000_000)
+        let readings = UsageViewModel.cachedReadings(
+            accountIds: ["claude-1", "codex-1", "empty", "unknown"],
+            providerOf: { $0 == "unknown" ? nil : ($0.hasPrefix("codex") ? .codex : .claude) },
+            cache: { _, id in
+                id == "empty"
+                    ? APIFetchResult(rateLimits: nil, profile: nil)
+                    : APIFetchResult(rateLimits: Self.usage(id == "codex-1" ? 0.12 : 0.17), profile: nil, fetchedAt: fetchedAt, isCached: true)
+            },
+            now: fetchedAt
+        )
+        #expect(Set(readings.keys) == ["claude-1", "codex-1"])
+        #expect(readings["claude-1"]?.isCached == true)
+        #expect(readings["codex-1"]?.worstPercent == 12)
+    }
 }

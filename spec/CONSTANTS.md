@@ -77,7 +77,7 @@ Every hardcoded value in the app. When changing a threshold, URL, or price, upda
 | Codex OAuth token-endpoint statuses | 400 / 401 / 403 **with** an OAuth error body → `AuthError.codexSignInRejected` (final; on refresh it ends the sign-in, account kept); 400 / 401 / 403 **without** one, 5xx **and any other status** (429, 408, CDN 4xx) → `.serverError(code, provider: .codex)` (transient, retried) — `CodexTokenClient` |
 | Claude OAuth token-endpoint statuses | 2xx decodable → success; 2xx undecodable → `.serverError(code)` (transient); 401 / 403 **with** an OAuth error body → `.expired` / `.invalidCode` (final); 401 / 403 **without** one → `.serverError(code)` (transient); 400 **with** an OAuth error body → `.expired` / `.unknownError("Auth failed: …")` (final); 400 **without** one → `.serverError(400)` (transient, since 3.6.0); 429, 5xx, anything else → `.serverError(code)` (transient) — `OAuthManager.interpretTokenResponse` |
 | GitHub Releases | `https://api.github.com/repos/KyleNesium/AIBattery/releases/latest` |
-| License (Settings → About) | `https://github.com/KyleNesium/AIBattery/blob/main/NOTICE` (`AboutSection.licenseURL`); notice line `AboutSection.legalNotice`: "© 2026 KyleNesium. Free software under the GNU GPL v3, with no warranty." |
+| License (Settings → About) | `https://github.com/KyleNesium/AIBattery/blob/main/NOTICE` (`AboutSection.licenseURL`) — the link is the GPL notice; no notice text in the app |
 | Release notes (Settings → About) | `https://github.com/KyleNesium/AIBattery/releases` (`AboutSection.releasesURL`); "Download" after a Sparkle failure → `…/releases/latest` (`AboutSection.latestReleaseURL`) |
 | Sparkle Appcast | `https://kylenesium.github.io/AIBattery/appcast.xml` |
 
@@ -136,7 +136,6 @@ Exact strings that differ per provider or per Codex account kind. Change here fi
 | Malformed API key | `That doesn't look like an OpenAI API key (expected sk-…).` | `AuthError.malformedAPIKeyMessage` |
 | API key rejected | `OpenAI rejected this API key. Check it at platform.openai.com/api-keys.` | `AuthView` (`.invalid`) |
 | API key unverified | `Couldn't verify the key right now (offline?). Added anyway — it's checked on the first refresh.` | `AuthView` (`.unknown`) |
-| Codex sign-in intro | `Connect your ChatGPT or OpenAI account to see Codex usage, credits and rate limits.` / add-account: `Connect another ChatGPT or OpenAI account to watch a second Codex quota.` | `AuthView.codexContent` |
 | Codex endpoint unreachable | `Unable to reach OpenAI. Check your internet connection and try again.` | `UsageViewModel.refreshErrorMessage` (`endpointUnavailable`) |
 | Poll-cost hint (Claude) | `~3 tokens/poll · API data kept until next update` | `RefreshSettingsSection.pollCostHint` |
 | Poll-cost hint (Codex ChatGPT) | `Reads OpenAI's usage endpoint · no tokens spent · data kept until next update` | `RefreshSettingsSection.pollCostHint` |
@@ -473,7 +472,7 @@ See also: Design Tokens section for the Swift enum constants (`MotionConstants.s
 | Copy hover highlight | `ThemeColors.copyableHoverFill` (`copyableHoverFillAlpha`) background, `NSCursor.pointingHand` |
 | Auto mode button | Static accent-colored (`ThemeColors.action` = `.accentColor`) fill/stroke/shadow when active — no pulse animation |
 | MarqueeText scroll | 30pt/s linear, 0.5s pause at each end (`marqueePauseSeconds`) |
-| Brand mark hover | Shared by both marks: a spring lift (`MotionConstants.markLift`) and a `Layout.markGlowRadius` (5) glow at `ThemeColors.markGlowOpacity` (0.55) in the provider's colour, the glow riding the same spring as the scale. The gesture then splits by `AIProvider.markHoverMotion`. **Claude `.bloom`** — an under-damped spring to `Layout.markBloomScale` (1.35), overshooting to roughly 1.48 before wobbling back onto it. The target is larger than the turn's on purpose: a spring can only be as rubbery as the distance it covers, and at 1.18 the overshoot did not register. **Codex `.turn`** — a damped spring to `Layout.markHoverScale` (1.18) plus a sixth of a turn (`ProviderBadge.hoverRotationDegrees` = 60, one `markSymmetryDegrees`) over `MotionConstants.markSpin` (1.6s); 60° on purpose, since the knot looks the same every 60° and nothing unwinds the angle on hover-out (a test renders the mark to prove it). A whole turn, until 3.5.0, read as spinning. Both are driven by the parent's hover (chip, card) so the target is bigger than the 12pt mark. Reduce Motion: glow only. **Rejected, do not retry:** rotating the sunburst (uneven rays → reads as a wobble); an expanding ghost copy (hidden behind an opaque logo → reads as a smudge); and any hand-shaped `f(position)` curve — see `markLift` for why those silently do nothing |
+| Brand mark hover | Shared by both marks: a spring lift (`MotionConstants.markLift`) and a `Layout.markGlowRadius` (5) glow at `ThemeColors.markGlowOpacity` (0.2) in the provider's colour, the glow riding the same spring as the scale. The gesture then splits by `AIProvider.markHoverMotion`. **Claude `.bloom`** — an under-damped spring to `Layout.markBloomScale` (1.35), overshooting to roughly 1.48 before wobbling back onto it. The target is larger than the turn's on purpose: a spring can only be as rubbery as the distance it covers, and at 1.18 the overshoot did not register. **Codex `.turn`** — a damped spring to `Layout.markHoverScale` (1.18) plus a sixth of a turn (`ProviderBadge.hoverRotationDegrees` = 60, one `markSymmetryDegrees`) over `MotionConstants.markSpin` (1.6s); 60° on purpose, since the knot looks the same every 60° and nothing unwinds the angle on hover-out (a test renders the mark to prove it). A whole turn, until 3.5.0, read as spinning. Both are driven by the parent's hover (chip, card) so the target is bigger than the 12pt mark. Reduce Motion: glow only. **Rejected, do not retry:** rotating the sunburst (uneven rays → reads as a wobble); an expanding ghost copy (hidden behind an opaque logo → reads as a smudge); and any hand-shaped `f(position)` curve — see `markLift` for why those silently do nothing |
 | MarqueeText hold | 3s before cycling to next text (non-scrolling) |
 | MarqueeText cross-fade | 0.3s ease-out fade out, 0.3s ease-in fade in |
 
@@ -492,18 +491,20 @@ Canonical Swift constants backing the numeric values in the tables above. Define
 | `bodyLabel` | `.system(size: 11, weight: .medium)` |
 | `caption` | `.caption` |
 | `tinyLabel` | `.caption2` |
-| `monoValue` | `.system(.headline, design: .monospaced, weight: .semibold)` |
-| `monoValueMedium` | `.system(.subheadline, design: .monospaced, weight: .semibold)` |
-| `monoCaption` | `.system(.caption, design: .monospaced)` |
-| `monoCaptionSmall` | `.system(.caption2, design: .monospaced)` |
-| `monoTiny` | `.system(size: 10, design: .monospaced)` |
-| `badgeLabel` | `.system(size: 10, weight: .medium, design: .monospaced)` |
+| `monoValue` | `.system(.headline, weight: .semibold).monospacedDigit()` — every `mono*` token is the system face with **tabular digits**, not SF Mono (changed in 3.6.1: a second typeface on every number read as a developer tool) |
+| `monoValueMedium` | `.system(.subheadline, weight: .semibold).monospacedDigit()` |
+| `monoCaption` | `.caption.monospacedDigit()` |
+| `monoCaptionSmall` | `.caption2.monospacedDigit()` |
+| `monoTiny` | `.system(size: 10).monospacedDigit()` |
+| `codeCaption` | `.system(.caption, design: .monospaced)` — sign-in code and API key fields; with `codeTiny`, the only monospaced typeface left |
+| `codeTiny` | `.system(size: 10, design: .monospaced)` — session-id prefix beside a collapsed Context header |
+| `badgeLabel` | `.system(size: 10, weight: .medium)` |
 | `buttonLabel` | `.subheadline.weight(.medium)` |
 | `iconSmall` | `.system(size: 9)` — icon-only floor for SF Symbols |
 | `decorativeIcon` | alias for `iconSmall` |
 | `clipboardIcon` | alias for `iconSmall` |
-| `trendSymbol` | `.system(size: 11, weight: .semibold, design: .monospaced)` |
-| `trendLabelSmall` | `.system(size: 10, weight: .semibold, design: .monospaced)` |
+| `trendSymbol` | `.system(size: 11, weight: .semibold)` |
+| `trendLabelSmall` | `.system(size: 10, weight: .semibold).monospacedDigit()` |
 | `autoModeLabel` | `.system(size: 10, weight: .heavy, design: .rounded)` |
 | `stateIcon` | `.system(size: 20)` — medium icon for empty/error state views |
 | `clipboardIcon` | `.system(size: 9)` |
@@ -526,8 +527,8 @@ Canonical Swift constants backing the numeric values in the tables above. Define
 |-------|-------|-------|
 | `Layout.popoverWidth` | 275pt | AuthView, StatusBarManager panel width |
 | `Layout.chartHeight` | 50pt | ActivityChartView height |
-| `Layout.barHeight` | 8pt | UsageBar, TokenHealthSection progress bar |
-| `Layout.barCornerRadius` | 3pt | Progress bar corner radius |
+| `Layout.barHeight` | 6pt | `GaugeBar` height (8pt until 3.6.1). Track and fill are capsules; the fill has a white top highlight at `ThemeColors.barHighlightOpacity` (0.22) fading to clear |
+| `Layout.barCornerRadius` | 3pt | Corner radius of the "binding" badge (the gauges are capsules) |
 | `Layout.chevronFrame` | 22pt | CollapsibleSectionHeader chevron tap target |
 | `Layout.dotSize` | 8pt | Health/model status dot diameter |
 | `Layout.dotSizeSmall` | 6pt | Token type/status component dot diameter |
@@ -540,7 +541,8 @@ Canonical Swift constants backing the numeric values in the tables above. Define
 | `Layout.settingsLabel` | 50pt | Settings label column width (e.g. "Refresh", "Alerts") |
 | `Layout.sliderValueLabel` | 28pt | Settings slider value label width (e.g. "60s", "30m") |
 | `Layout.appIconSize` | 48pt | App icon size in auth view |
-| `Layout.activityModePickerWidth` | 120pt | Activity mode segmented picker width |
+| `Layout.activityModePickerWidth` | 120pt | Insights range tabs (`MiniTabs`) width |
+| `Layout.authProviderTabsWidth` | 160pt | Sign-in Claude \| Codex tabs (`MiniTabs`, prominent) width |
 | `Layout.indexColumn` | 14pt | Project list index column width |
 | `Layout.tutorialCardMaxWidth` | 280pt | Tutorial card max width |
 | `Layout.accountChipHeight` | 28pt | Header account chip height; also the gear button hit target |
@@ -554,8 +556,8 @@ Canonical Swift constants backing the numeric values in the tables above. Define
 | `Typography.accountTitle` | 12pt semibold | Account identity in the header chip — 11pt read cramped, 13pt too big |
 | `Typography.switcherChevron` | 8pt semibold | `chevron.down` switcher glyph hugging the name in the header chip |
 | `Typography.headerGear` | 12pt regular | Header Settings gear — same weight/tone as the chip chevron (was `bodyLabel`, visibly heavier) |
-| `ThemeColors.providerBadge(_:)` | Claude `(0.85, 0.47, 0.34)`, Codex `(0.06, 0.64, 0.50)`, each at `providerTintOpacity` | The provider tint, **softened**. Plain literals, not dynamic NSColors, so they are safe to compare off-main in tests. Everything provider-tinted draws from here — mark, glow, live dot, card hover wash, drill-in chevron — so the one opacity keeps them in step instead of drifting apart per call site |
-| `ThemeColors.providerTintOpacity` | 0.78 | How present the provider colours are. These are the only saturated colours in an otherwise monochrome popover, and at full strength the terracotta and green pulled the eye before the numbers did. Not lower: the tint still has to survive on thin strokes and small marks, so this is a softening, not a fade |
+| `ThemeColors.providerBadge(_:)` | Claude `(0.85, 0.47, 0.34)` at `providerTintOpacity`; Codex `Color.primary` at full strength | The provider tint. Claude's terracotta is **softened**; Codex is monochrome like OpenAI's own mark (white in dark mode, black in light; a green `(0.06, 0.64, 0.50)` until 3.6.1), so its glow is a soft white bloom and there is no saturation to soften. A literal and a SwiftUI semantic colour, not dynamic NSColors, so they are safe to compare off-main in tests. Everything provider-tinted draws from here — mark, glow, live dot, card hover wash, drill-in chevron — so the one function keeps them in step instead of drifting apart per call site |
+| `ThemeColors.providerTintOpacity` | 0.78 | How present Claude's terracotta is. It is the only saturated colour in an otherwise monochrome popover, and at full strength it pulled the eye before the numbers did. Codex's monochrome tint is not softened. Not lower: the tint still has to survive on thin strokes and small marks, so this is a softening, not a fade |
 | `ThemeColors.providerBadgeOpaque(_:)` | The same pair at full strength | Escape hatch for a call site that composites onto a known background and needs no softening of its own. `providerBadge` is the default; prefer it |
 | `Layout.clipboardIconOffset` | 13pt | Clipboard icon trailing offset (negative for overlay) |
 
@@ -576,8 +578,9 @@ Canonical Swift constants backing the numeric values in the tables above. Define
 | `MotionConstants.marqueeFadeSettleSeconds` | `0.6` seconds | Settle delay after fade-in before starting next scroll |
 | `MotionConstants.marqueeScrollSpeed` | `30.0` points/second | Horizontal scroll speed for marquee text |
 | `MotionConstants.marqueeScroll(travelPoints:)` | `.linear(duration: travelPoints / marqueeScrollSpeed)` | Builder for the marquee scroll animation |
+| `MotionConstants.panelFadeIn` | `0.12` s (ease-out, window alpha) | Popover fade-in on show; skipped under Reduce Motion |
+| `MotionConstants.removeConfirmNs` | `3_000_000_000` (state timing, non-animation) | How long an account's remove × stays armed after the first click |
 | `MotionConstants.clipboardFeedbackNs` | `1_500_000_000` (state timing, non-animation) | Clipboard "copied" feedback icon display duration |
-| `MotionConstants.logoutConfirmNs` | `3_000_000_000` (state timing, non-animation) | Logout confirmation auto-revert timeout |
 | `MotionConstants.updateCheckMessageNs` | `2_500_000_000` (state timing, non-animation) | Settings → About "Up to date" message display duration |
 
 ## Security Guards
@@ -681,22 +684,22 @@ Most bar and accent colors use system palette in both modes (the opaque light-mo
 
 | Constant | Light | Dark |
 |----------|-------|------|
-| Orange (caution, 80–94%, orange band) | `.systemOrange` | `.systemOrange` |
-| Gold (50–80% bars) | `.systemYellow` | `.systemYellow` |
-| Chart accent | `.systemOrange` | `.systemOrange` |
-| Trend ↑ | `.orange` | `.orange` |
-| Trend ↓ | `.green` | `.green` |
+| Orange (caution, 80–94%, orange band, trend ↑, chart accent) | `lightOrange` #BE4E00 | `.systemOrange` |
+| Gold (50–80% bars, update arrow) | `lightGold` #926800 | `.systemYellow` |
+| Green (< 50%, success, trend ↓) | `lightGreen` #1A7F37 | `.systemGreen` |
+| Red (≥ 95%, danger) | `lightRed` #D00018 | `.systemRed` |
+| Colorblind blue / teal / amber / purple | #0064D2 / #007684 / #9C6400 / #9628B4 | system blue / teal / amber / purple |
 | Menu bar gold | `menuBarGold` (#B88F00) | `.systemYellow` |
 | Menu bar orange | `.systemOrange` | `.systemOrange` |
 | Secondary label | black 70% | white 55% |
-| Tertiary label | black 55% | white 35% |
-| Track fill | `ThemeColors.trackFillLightAlpha` (raised from 0.14: every bar fill measured under 3:1 against its own track) | `trackFillDarkAlpha` |
+| Tertiary label | black 55% | white 50% |
+| Track fill | `ThemeColors.trackFillLightAlpha` 0.10 (0.30 matched systemGreen's brightness; contrast now comes from the deeper light fills) | `trackFillDarkAlpha` 0.1 |
 | Badge fill | `ThemeColors.badgeFillLightAlpha` | `badgeFillDarkAlpha` |
 | Hover fill | `ThemeColors.hoverFillAlpha` | same |
 | Hover stroke | `ThemeColors.hoverStrokeAlpha` | same |
 | Disabled opacity | 0.55 | 0.55 |
 | Disabled deep opacity | 0.25 | 0.25 |
-| Popover background | `controlBackgroundColor` (opaque white) | `controlBackgroundColor` (opaque dark) |
+| Popover background | `panelBackground` white 0.965 (`panelLightWhite`) | (0.11, 0.11, 0.118) |
 
 The adaptive wash alphas above are **named constants** (`ThemeColors.<name>Alpha`, or `…LightAlpha` / `…DarkAlpha` where the two appearances differ) rather than literals written inline in `adaptive(light:dark:)`. That is deliberate and load-bearing: an inline literal exists only inside a dynamic `NSColor`, resolving one of those off the main thread deadlocks the headless test runner, and so nothing could assert them — six entries in this file drifted out of step with the code before the values had names. `ThemeColorsTests` pins each value and their ordering. Quote the constant here, not the number.
 

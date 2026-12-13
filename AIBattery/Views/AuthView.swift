@@ -88,12 +88,17 @@ public struct AuthView: View {
                         onToggleProvider()
                     }
                 )
-                Picker("Provider", selection: selection) {
-                    Text(AIProvider.claude.displayName).tag(AIProvider.claude)
-                    Text(AIProvider.codex.displayName).tag(AIProvider.codex)
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
+                // The popover's own tabs, not a stock segmented control: it was the last
+                // native bezel in a panel whose other tabs are all drawn here.
+                MiniTabs(
+                    options: [AIProvider.claude.displayName, AIProvider.codex.displayName],
+                    selection: Binding(
+                        get: { selection.wrappedValue.displayName },
+                        set: { name in selection.wrappedValue = name == AIProvider.codex.displayName ? .codex : .claude }
+                    ),
+                    prominent: true
+                )
+                .frame(width: Layout.authProviderTabsWidth)
                 .accessibilityLabel("Provider to sign in with")
                 .accessibilityHint("Choose between a Claude account and a Codex (OpenAI) account")
                 .help("Choose which provider to sign in with")
@@ -131,26 +136,32 @@ public struct AuthView: View {
 
             StyledDivider()
 
-            // Footer
+            // Footer — the same link style, and Quit in the same corner, as the
+            // popover's own footer, so signing in doesn't look like another app.
             HStack {
-                if isAddingAccount, let onCancel {
-                    Button("Cancel") {
-                        cancelPendingWork()
-                        onCancel()
-                    }
-                    .buttonStyle(.plain)
-                    .font(Typography.tinyLabel)
-                    .foregroundStyle(ThemeColors.secondaryLabel)
-                    .accessibilityLabel("Cancel adding account")
-                    .accessibilityHint("Returns to the main popover")
-                } else {
-                    Button("Quit") { NSApplication.shared.terminate(nil) }
-                        .buttonStyle(.plain)
-                        .font(Typography.tinyLabel)
-                        .foregroundStyle(ThemeColors.secondaryLabel)
-                        .keyboardShortcut("q", modifiers: .command)
-                }
                 Spacer()
+                if isAddingAccount, let onCancel {
+                    FooterLink(
+                        icon: "chevron.backward",
+                        label: "Cancel",
+                        accessibilityLabel: "Cancel adding account",
+                        accessibilityHint: "Returns to the main popover",
+                        action: {
+                            cancelPendingWork()
+                            onCancel()
+                        }
+                    )
+                } else {
+                    FooterLink(
+                        icon: "xmark.circle",
+                        label: "Quit",
+                        tooltip: "Quit (⌘Q)",
+                        accessibilityLabel: "Quit AI Battery",
+                        accessibilityHint: "Quit application",
+                        action: { NSApplication.shared.terminate(nil) }
+                    )
+                    .keyboardShortcut("q", modifiers: .command)
+                }
             }
         }
         .padding(Spacing.sectionHorizontal)
@@ -174,13 +185,6 @@ public struct AuthView: View {
         if !isAwaitingSignIn {
             // Step 1: Start auth
             VStack(spacing: Spacing.section) {
-                Text(isAddingAccount
-                    ? "Connect another Claude account to monitor multiple orgs from AI Battery."
-                    : "Connect your Anthropic account to see your usage, rate limits, and plan details.")
-                    .font(Typography.caption)
-                    .foregroundStyle(ThemeColors.secondaryLabel)
-                    .multilineTextAlignment(.center)
-
                 Button(action: startAuth) {
                     HStack(spacing: Spacing.gap) {
                         Image(systemName: "person.crop.circle.badge.checkmark")
@@ -232,7 +236,7 @@ public struct AuthView: View {
 
                 TextField("Paste code...", text: $authCode)
                     .textFieldStyle(.roundedBorder)
-                    .font(Typography.monoCaption)
+                    .font(Typography.codeCaption)
                     .onSubmit(submitCode)
                     .accessibilityLabel("Authorization code")
                     .accessibilityHint("Paste the code from the browser")
@@ -278,13 +282,6 @@ public struct AuthView: View {
     private var codexContent: some View {
         if !isAwaitingSignIn {
             VStack(spacing: Spacing.section) {
-                Text(isAddingAccount
-                    ? "Connect another ChatGPT or OpenAI account to watch a second Codex quota."
-                    : "Connect your ChatGPT or OpenAI account to see Codex usage, credits and rate limits.")
-                    .font(Typography.caption)
-                    .foregroundStyle(ThemeColors.secondaryLabel)
-                    .multilineTextAlignment(.center)
-
                 Button(action: startCodexAuth) {
                     HStack(spacing: Spacing.gap) {
                         Image(systemName: "person.crop.circle.badge.checkmark")
@@ -316,7 +313,7 @@ public struct AuthView: View {
                     VStack(spacing: Spacing.inner) {
                         SecureField("sk-…", text: $apiKeyInput)
                             .textFieldStyle(.roundedBorder)
-                            .font(Typography.monoCaption)
+                            .font(Typography.codeCaption)
                             .onSubmit(submitAPIKey)
                             .accessibilityLabel("OpenAI API key")
                         HStack {

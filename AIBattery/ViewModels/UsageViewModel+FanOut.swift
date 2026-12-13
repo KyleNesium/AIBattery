@@ -19,6 +19,42 @@ extension UsageViewModel {
         }
     }
 
+    /// The overview's launch paint: every eligible account's last reading from its
+    /// fetcher's on-disk cache, until the first fan-out replaces them. That fan-out runs
+    /// at the tail of a refresh which waits on the Keychain read and a cold scan of the
+    /// local logs — 10+ seconds with large logs — and the cards sat blank all along
+    /// while their numbers were already on disk. Never writes over a non-empty map, so a
+    /// fan-out that has landed always wins.
+    func seedReadingsFromCache() {
+        guard perAccountReadings.isEmpty else { return }
+        let ids = OAuthManager.shared.multiAccountDisplayIDs()
+        let toggle = UserDefaults.standard.bool(forKey: UserDefaultsKeys.showAllAccountsInMenuBar)
+        guard FanOutGate.enabled(menuBarToggle: toggle, eligibleAccountCount: ids.count) else { return }
+        let store = OAuthManager.shared.accountStore
+        let seeded = Self.cachedReadings(
+            accountIds: ids,
+            providerOf: { store.account(id: $0)?.provider },
+            cache: { Self.cachedResult(for: $0, accountId: $1) }
+        )
+        if !seeded.isEmpty { perAccountReadings = seeded }
+    }
+
+    /// Pure core of `seedReadingsFromCache`: one cached, normalized reading per account
+    /// whose cache holds one.
+    nonisolated static func cachedReadings(
+        accountIds: [String],
+        providerOf: (String) -> AIProvider?,
+        cache: (AIProvider, String) -> APIFetchResult,
+        now: Date = Date()
+    ) -> [String: AccountReading] {
+        var readings: [String: AccountReading] = [:]
+        for id in accountIds {
+            guard let provider = providerOf(id), let reading = AccountReading(api: cache(provider, id)) else { continue }
+            readings[id] = reading.normalized(now: now)
+        }
+        return readings
+    }
+
     /// Fan-out: fetch rate limits for every authenticated, identity-resolved account.
     /// Runs when the "show all accounts" toggle is on OR there are ≥ 2 eligible accounts
     /// (`FanOutGate`) — the overview needs every account's reading. Idempotent: clears

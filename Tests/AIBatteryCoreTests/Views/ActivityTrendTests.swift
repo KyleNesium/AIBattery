@@ -15,7 +15,7 @@ struct ActivityTrendTests {
         let snapshot = makeSnapshot(dailyTokenTotals: [todayStr: 15_000, yesterdayStr: 10_000])
         let change = ActivityTrendComputation.changeVsYesterday(snapshot, cal: cal, now: now)
         #expect(change?.symbol == "↑")
-        #expect(change?.label == "+50% vs yesterday")
+        #expect(change?.label == "50% vs yesterday")
     }
 
     @Test func changeVsYesterday_negative() throws {
@@ -26,7 +26,7 @@ struct ActivityTrendTests {
         let snapshot = makeSnapshot(dailyTokenTotals: [todayStr: 5_000, yesterdayStr: 10_000])
         let change = ActivityTrendComputation.changeVsYesterday(snapshot, cal: cal, now: now)
         #expect(change?.symbol == "↓")
-        #expect(change?.label == "-50% vs yesterday")
+        #expect(change?.label == "50% vs yesterday")
     }
 
     @Test func changeVsYesterday_same() throws {
@@ -70,7 +70,7 @@ struct ActivityTrendTests {
         let snapshot = makeSnapshot(dailyTokenTotals: [todayStr: 1_500, yesterdayStr: 1_000])
         let change = ActivityTrendComputation.changeVsYesterday(snapshot, cal: cal, now: now)
         #expect(change?.symbol == "↑")
-        #expect(change?.label == "+50% vs yesterday")
+        #expect(change?.label == "50% vs yesterday")
     }
 
     /// Percentages above 999% display as `>999%` rather than the raw multi-digit

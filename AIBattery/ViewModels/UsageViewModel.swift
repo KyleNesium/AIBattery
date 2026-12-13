@@ -204,6 +204,10 @@ public final class UsageViewModel: ObservableObject {
             }
         }
 
+        // The overview's cards open on their cached readings: the first fan-out waits for
+        // the 2 s first poll, the Keychain read and a cold log scan.
+        seedReadingsFromCache()
+
         // Start polling — first tick fires at the configured interval and does a full refresh.
         pollingTimer = Timer.scheduledTimer(withTimeInterval: Self.initialPollDelay, repeats: false) { [weak self] _ in
             Task { @MainActor [weak self] in

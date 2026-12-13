@@ -60,7 +60,7 @@ struct CreditBudgetSection: View {
             headerLeading: {
                 HStack(spacing: Spacing.inner) {
                     Text("Credits")
-                        .font(Typography.buttonLabel)
+                        .font(Typography.sectionHeader)
                         .accessibilityAddTraits(.isHeader)
                         .help(headerTooltip)
                     // Only the SPEND CAP belongs on this bar. `budget.unlimited` is
@@ -92,13 +92,16 @@ struct CreditBudgetSection: View {
                             .foregroundStyle(ThemeColors.secondaryLabel)
                             .help("No individual spend cap on this plan")
                     } else {
+                        // The amount sits where the window bars put their token total, in
+                        // the same quiet type, so every bar ends on its bold percent.
+                        Text("\(CodexCreditBudget.formatCredits(budget.used)) / \(CodexCreditBudget.formatCredits(budget.limit))")
+                            .font(Typography.monoCaption)
+                            .foregroundStyle(ThemeColors.tertiaryLabel)
+                            .copyable("\(Int(budget.used)) / \(Int(budget.limit)) \(budget.unit)s")
                         Text(PercentFormat.display(alarm.displayPercent))
                             .font(Typography.monoValue)
-                            .copyable(PercentFormat.display(alarm.displayPercent))
-                        Text("\(CodexCreditBudget.formatCredits(budget.used)) / \(CodexCreditBudget.formatCredits(budget.limit))")
-                            .font(Typography.monoValue)
-                            .foregroundStyle(ThemeColors.secondaryLabel)
-                            .copyable("\(Int(budget.used)) / \(Int(budget.limit)) \(budget.unit)s", bleed: .trailing)
+                            .rollingDigits(alarm.displayPercent)
+                            .copyable(PercentFormat.display(alarm.displayPercent), bleed: .trailing)
                     }
                 }
             },

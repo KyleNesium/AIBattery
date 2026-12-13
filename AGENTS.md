@@ -48,7 +48,7 @@ swift build -c release
 swift test --no-parallel
 ```
 
-1825 tests across 138 files, using `import Testing` + `@testable import AIBatteryCore`.
+1823 tests across 139 files, using `import Testing` + `@testable import AIBatteryCore`.
 
 The package has 3 SPM targets:
 - **AIBatteryCore** (`.target`, path `AIBattery/`) — all logic: models, services, views, utilities
@@ -90,6 +90,7 @@ These aren't obvious from reading the code — know them before making changes:
 - A failed Keychain read is **not** a sign-out (`KeychainHelper.ReadResult.failed`): the account stays in `unreadableAccounts`, keeps its last reading, and `getAccessToken` re-reads off main on the refresh backoff. Only Deny / Cancel on the prompt (`errSecUserCanceled`, `errSecAuthFailed`) or a missing item leaves it signed out (kept, as a sign-in card). A prompt cancelled by sleep used to strand the app on "Sign in" with both tokens intact. The launch read is off main too (`loadAllTokens`): every account starts in `unreadableAccounts`, so the menu bar icon is up before any Keychain prompt.
 - StatusChecker backs off exponentially after failures (60s → 120s → 240s, capped at 5 min, ±20% jitter) — no immediate retries. One `StatusChecker` per feed (`.shared` Claude, `.codex` OpenAI filtered to the five Codex components). `CodexRateLimitFetcher` applies the same backoff curve per account to the `wham/usage` endpoint and serves the session-log fallback meanwhile
 - SessionLogReader per-file cache stores fingerprints only (modDate + fileSize); raw entry arrays released after merge into cachedAllEntries. On dirty cycle, only changed files re-parsed — eliminates double-storage. Trailing JSONL lines without closing `}` are skipped; leftover buffer capped at 1MB (oversized lines discarded)
+- No SwiftUI `repeatForever` anywhere in the popover. SwiftUI re-runs layout for the whole hosting view on every frame of one: the live dot alone cost a full core in a test window and 61% in the running app while the popover was open, and kept rendering after the panel hid. A continuous animation is a Core Animation layer animation (`LiveDot`; `LiveDotTests` measures CPU open and closed). Timers are different: the popover hides with `orderOut`, so its views get no `onDisappear`, and anything periodic goes through `PanelPeriodicView`, which stops on `.panelDidDismiss` and restarts on `.panelDidShow`
 - NotificationManager fires once per outage via `UNUserNotificationCenter`, deduplicates per component, resets on recovery
 
 ## Security

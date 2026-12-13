@@ -56,7 +56,7 @@ struct LocalEstimateSection: View {
         VStack(alignment: .leading, spacing: Spacing.inner) {
             HStack {
                 Text("\(label) Usage")
-                    .font(Typography.buttonLabel)
+                    .font(Typography.sectionHeader)
                 Spacer()
                 if let pct = percent {
                     Text(PercentFormat.display(pct))

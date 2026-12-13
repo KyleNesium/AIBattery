@@ -32,28 +32,21 @@ struct TypographyTests {
         #expect(Typography.tinyLabel == Font.caption2)
     }
 
-    @Test func monoValue_isHeadlineMonoSemibold() {
-        #expect(Typography.monoValue == Font.system(.headline, design: .monospaced, weight: .semibold))
+    /// "mono" tokens are the system face with tabular digits, not SF Mono: a second
+    /// typeface on every number made the popover read as a developer tool.
+    @Test func monoTokens_areTabularDigitsInTheSystemFace() {
+        #expect(Typography.monoValue == Font.system(.headline, weight: .semibold).monospacedDigit())
+        #expect(Typography.monoValueMedium == Font.system(.subheadline, weight: .semibold).monospacedDigit())
+        #expect(Typography.monoCaption == Font.caption.monospacedDigit())
+        #expect(Typography.monoCaptionSmall == Font.caption2.monospacedDigit())
+        #expect(Typography.monoTiny == Font.system(size: 10).monospacedDigit())
+        #expect(Typography.badgeLabel == Font.system(size: 10, weight: .medium))
     }
 
-    @Test func monoValueMedium_isSubheadlineMonoSemibold() {
-        #expect(Typography.monoValueMedium == Font.system(.subheadline, design: .monospaced, weight: .semibold))
-    }
-
-    @Test func monoCaption_isCaptionMono() {
-        #expect(Typography.monoCaption == Font.system(.caption, design: .monospaced))
-    }
-
-    @Test func monoCaptionSmall_isCaption2Mono() {
-        #expect(Typography.monoCaptionSmall == Font.system(.caption2, design: .monospaced))
-    }
-
-    @Test func monoTiny_isSize10Mono() {
-        #expect(Typography.monoTiny == Font.system(size: 10, design: .monospaced))
-    }
-
-    @Test func badgeLabel_isSize10MediumMono() {
-        #expect(Typography.badgeLabel == Font.system(size: 10, weight: .medium, design: .monospaced))
+    /// The monospaced typeface survives only where text is read character by character.
+    @Test func codeTokens_keepTheMonospacedFace() {
+        #expect(Typography.codeCaption == Font.system(.caption, design: .monospaced))
+        #expect(Typography.codeTiny == Font.system(size: 10, design: .monospaced))
     }
 
     @Test func buttonLabel_isSubheadlineMedium() {

@@ -196,8 +196,9 @@ struct MenuBarIconTests {
         #expect(attachmentHeight == expected)
     }
 
-    @Test func chevronGlow_isNearlyOpaque() {
-        #expect(ThemeColors.chevronGlowOpacity == 0.95)
+    @Test func chevronGlow_isAHintNotAHalo() {
+        #expect(ThemeColors.chevronGlowOpacity == 0.3)
+        #expect(ThemeColors.markGlowOpacity < ThemeColors.chevronGlowOpacity)
     }
 
     // Note: test for `ThemeColors.contextHealthNSColor` with specific color assertions

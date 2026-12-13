@@ -43,22 +43,37 @@ enum Typography {
     /// Small auxiliary text and timestamps.
     static let tinyLabel: Font = .caption2
 
-    // MARK: - Monospaced (for numeric alignment)
+    // MARK: - Tabular numerals (for numeric alignment)
 
-    /// Primary monospaced numeric display (rate limit %, large values).
-    static let monoValue: Font = .system(.headline, design: .monospaced, weight: .semibold)
+    //
+    // "mono" here means monospaced *digits*, not a monospaced typeface. Until 3.6.1
+    // these were SF Mono, which set every number, timestamp and badge in a second
+    // typeface beside the proportional labels and made the popover read as a developer
+    // tool. Tabular digits keep the columns aligned in the one system face.
 
-    /// Medium monospaced value (project names, session token counts).
-    static let monoValueMedium: Font = .system(.subheadline, design: .monospaced, weight: .semibold)
+    /// Primary numeric display (rate limit %, large values).
+    static let monoValue: Font = .system(.headline, weight: .semibold).monospacedDigit()
 
-    /// Standard monospaced caption (model IDs, small token counts).
-    static let monoCaption: Font = .system(.caption, design: .monospaced)
+    /// Medium value (project totals, the card's headline percent).
+    static let monoValueMedium: Font = .system(.subheadline, weight: .semibold).monospacedDigit()
 
-    /// Small monospaced caption (byte counts, secondary metrics).
-    static let monoCaptionSmall: Font = .system(.caption2, design: .monospaced)
+    /// Standard numeric caption (small token counts, slider values).
+    static let monoCaption: Font = .caption.monospacedDigit()
 
-    /// Compact monospaced label (session IDs, footer icons) — 10pt base.
-    static let monoTiny: Font = .system(size: 10, design: .monospaced)
+    /// Small numeric caption (secondary metrics).
+    static let monoCaptionSmall: Font = .caption2.monospacedDigit()
+
+    /// Compact numeric label (card columns, footer timestamps) — 10pt base.
+    static let monoTiny: Font = .system(size: 10).monospacedDigit()
+
+    // MARK: - Monospaced typeface (identifiers only)
+
+    /// Text the user reads or types character by character: the pasted sign-in code
+    /// and the API key field. The only places a monospaced face earns its keep.
+    static let codeCaption: Font = .system(.caption, design: .monospaced)
+
+    /// The session-id prefix beside a collapsed Context header — a hash, not a number.
+    static let codeTiny: Font = .system(size: 10, design: .monospaced)
 
     // MARK: - Semantic aliases
 
@@ -93,11 +108,11 @@ enum Typography {
     static let headerGear: Font = .system(size: 12, weight: .regular)
 
     /// Badge/tag label text (e.g. "binding" pill in session views).
-    static let badgeLabel: Font = .system(size: 10, weight: .medium, design: .monospaced)
+    static let badgeLabel: Font = .system(size: 10, weight: .medium)
 
     /// "beta" beside a section title — a notch smaller than `badgeLabel` and unweighted,
     /// so it qualifies the heading rather than competing with it.
-    static let betaBadge: Font = .system(size: 9, weight: .regular, design: .monospaced)
+    static let betaBadge: Font = .system(size: 9, weight: .regular)
 
     /// Auth flow icon — 13pt for large SF Symbol in sign-in button.
     static let authIcon: Font = .system(size: 13)
@@ -114,15 +129,15 @@ enum Typography {
     /// Clipboard feedback icon in copyable modifier.
     static let clipboardIcon: Font = iconSmall
 
-    /// Trend change symbol (↑/↓) — semibold monospaced for visual weight.
-    static let trendSymbol: Font = .system(size: 11, weight: .semibold, design: .monospaced)
+    /// Trend change symbol (↑/↓) — semibold for visual weight.
+    static let trendSymbol: Font = .system(size: 11, weight: .semibold)
 
     /// The severity glyph inset in the footer's status dot. Sized against
     /// `Layout.dotSizeSmall` (6pt) so the two stay in proportion.
     static let statusDotSymbol: Font = .system(size: Layout.dotSizeSmall * 0.72, weight: .bold)
 
-    /// Collapsed trend label — compact monospaced at 10pt.
-    static let trendLabelSmall: Font = .system(size: 10, weight: .semibold, design: .monospaced)
+    /// Collapsed trend label — compact, tabular digits, 10pt.
+    static let trendLabelSmall: Font = .system(size: 10, weight: .semibold).monospacedDigit()
 
     /// Auto mode "A" button label — heavy rounded for icon-like feel.
     static let autoModeLabel: Font = .system(size: 10, weight: .heavy, design: .rounded)

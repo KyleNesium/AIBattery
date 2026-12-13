@@ -28,12 +28,10 @@ struct RefreshSettingsSection: View {
                     .font(Typography.monoCaption)
                     .frame(width: Layout.sliderValueLabel, alignment: .trailing)
             }
-            .help("How often to poll the API for updated usage data (\(refreshLabel))")
+            // What a poll costs is in the tooltip. It was a two-line caption under the
+            // slider — reference text you read once, sitting in the panel for good.
+            .help("How often to poll for updated usage (\(refreshLabel)). \(Self.pollCostHint(provider: viewModel.snapshot?.provider ?? .claude, apiKeyAccount: OAuthManager.shared.accountStore.activeAccount?.isAPIKeyAccount ?? false, fanOutAccounts: viewModel.perAccountReadings.count))")
             sliderMarks(labels: ["30s", "1m", "2m", "3m", "4m", "5m"], leadingPad: Layout.settingsLabel)
-            Text(Self.pollCostHint(provider: viewModel.snapshot?.provider ?? .claude, apiKeyAccount: OAuthManager.shared.accountStore.activeAccount?.isAPIKeyAccount ?? false, fanOutAccounts: viewModel.perAccountReadings.count))
-                .font(Typography.tinyLabel)
-                .foregroundStyle(ThemeColors.tertiaryLabel)
-                .padding(.leading, Layout.settingsLabel + Spacing.section)
         }
     }
 

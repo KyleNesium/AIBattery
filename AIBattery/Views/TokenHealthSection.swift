@@ -3,19 +3,16 @@ import SwiftUI
 
 struct TokenHealthSection: View {
     let sessions: [TokenHealthStatus]
-    var onRefresh: (() -> Void)? = nil
     @State private var selectedIndex: Int = 0
     @AppStorage(UserDefaultsKeys.contextCollapsed) private var collapsed: Bool = true
 
     /// Convenience init for single session (backward compat)
-    init(health: TokenHealthStatus, onRefresh: (() -> Void)? = nil) {
+    init(health: TokenHealthStatus) {
         self.sessions = [health]
-        self.onRefresh = onRefresh
     }
 
-    init(sessions: [TokenHealthStatus], onRefresh: (() -> Void)? = nil) {
+    init(sessions: [TokenHealthStatus]) {
         self.sessions = sessions
-        self.onRefresh = onRefresh
     }
 
     private var health: TokenHealthStatus {
@@ -74,7 +71,7 @@ struct TokenHealthSection: View {
 
                 if collapsed, let hash = sessionIdPrefix {
                     Text(hash)
-                        .font(Typography.monoTiny)
+                        .font(Typography.codeTiny)
                         .foregroundStyle(ThemeColors.tertiaryLabel)
                         .copyable(health.id)
                         .padding(.trailing, Spacing.inner)
@@ -84,9 +81,6 @@ struct TokenHealthSection: View {
                     sessionToggle
                 }
 
-                if !collapsed, let onRefresh {
-                    RefreshButton(action: onRefresh)
-                }
                 healthBadge
             }
 
@@ -113,7 +107,7 @@ struct TokenHealthSection: View {
                         Text(detailText)
                             .font(Typography.caption)
                             .foregroundStyle(ThemeColors.secondaryLabel)
-                            .copyable(detailText)
+                            .copyable(detailText, bleed: .leading)
                         Spacer()
                         Text(turnsModelText)
                             .font(Typography.tinyLabel)
@@ -123,19 +117,10 @@ struct TokenHealthSection: View {
                             .help(Self.detailHelpText(
                                 model: health.model, effort: health.effortLabel, reasoningTokens: health.reasoningTokens
                             ))
-                            .copyable(turnsModelText)
+                            .copyable(turnsModelText, bleed: .trailing)
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityLabel("~\(remainingText) of \(usableText) usable, \(turnsModelText)")
-
-                    // Recommended minimum context hint
-                    if health.band == .orange || health.band == .red {
-                        let safeMin = health.usableWindow / 5 // 20% of usable window
-                        Text("(keep above ~\(TokenFormatter.format(safeMin)) for best quality)")
-                            .font(Typography.tinyLabel)
-                            .foregroundStyle(ThemeColors.tertiaryLabel)
-                            .help("Recommended minimum tokens to maintain response quality")
-                    }
 
                     // Warnings — tiered by severity
                     ForEach(health.warnings) { warning in
@@ -152,11 +137,14 @@ struct TokenHealthSection: View {
 
                     // Suggested action
                     if let action = health.suggestedAction {
+                        // The safe minimum (20% of the usable window) rides in the tooltip:
+                        // as its own line it restated this one in brackets.
                         Text(action)
                             .font(Typography.tinyLabel)
                             .foregroundStyle(health.band == .red ? ThemeColors.danger : ThemeColors.caution)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.top, Spacing.tight)
+                            .help("Keep above ~\(TokenFormatter.format(health.usableWindow / 5)) tokens for best quality")
                     }
                 }
                 .transition(MotionConstants.expandTransition)
@@ -287,7 +275,9 @@ struct TokenHealthSection: View {
                             Text(idPrefix)
                                 .font(Typography.tinyLabel)
                                 .foregroundStyle(ThemeColors.tertiaryLabel)
-                                .copyable(health.id)
+                                // Leading bleed: the copy padding otherwise doubled the gap
+                                // after the " · " before it.
+                                .copyable(health.id, bleed: .leading)
                         }
                     }
                     .lineLimit(1)
@@ -297,8 +287,8 @@ struct TokenHealthSection: View {
                 // equal snapshots, so `onChange(of: sessions)` never fires and this froze
                 // at whatever it said when the popover opened — on a label whose entire
                 // job is to count.
-                TimelineView(.periodic(from: .now, by: 60)) { context in
-                    if let idleMinutes = SessionInfoFormatter.staleIdleMinutes(for: health, now: context.date) {
+                PanelPeriodicView(every: 60) { now in
+                    if let idleMinutes = SessionInfoFormatter.staleIdleMinutes(for: health, now: now) {
                         HStack(spacing: Spacing.tight) {
                             Circle()
                                 .fill(ThemeColors.caution)
@@ -314,15 +304,16 @@ struct TokenHealthSection: View {
 
             // Line 2: duration · last active · velocity. Same clock dependency as the
             // idle badge above — "Xm ago" has to keep counting.
-            TimelineView(.periodic(from: .now, by: 60)) { context in
-                let bottomParts = SessionInfoFormatter.bottomParts(for: health, now: context.date)
+            PanelPeriodicView(every: 60) { now in
+                let bottomParts = SessionInfoFormatter.bottomParts(for: health, now: now)
                 if !bottomParts.isEmpty {
                     let bottomText = bottomParts.joined(separator: " · ")
                     Text(bottomText)
                         .font(Typography.tinyLabel)
                         .foregroundStyle(ThemeColors.secondaryLabel)
                         .lineLimit(1)
-                        .copyable(bottomText)
+                        // Edge-aligned under line 1, so the copy padding bleeds instead.
+                        .copyable(bottomText, bleed: .leading)
                 }
             }
         }
@@ -333,7 +324,7 @@ struct TokenHealthSection: View {
     // Recomputed via onChange(of: selectedIndex) and onChange(of: sessions).
     //
     // Only the values that depend purely on the DATA live here. The two that depend on
-    // the clock ("Idle Nm" and "Xm ago") are driven by a TimelineView instead: an idle
+    // the clock ("Idle Nm" and "Xm ago") are driven by a `PanelPeriodicView` instead: an idle
     // session produces equal snapshots, so a data-only trigger left them frozen.
 
     @State private var sessionDetailTooltip: String = ""
@@ -356,7 +347,8 @@ struct TokenHealthSection: View {
                 .accessibilityLabel("Health: \(health.band == .green ? "good" : health.band == .orange ? "warning" : health.band == .red ? "critical" : "unknown")")
             Text(PercentFormat.display(health.usagePercentage))
                 .font(Typography.monoValue)
-                .copyable(PercentFormat.display(health.usagePercentage))
+                .rollingDigits(health.usagePercentage)
+                .copyable(PercentFormat.display(health.usagePercentage), bleed: .trailing)
         }
     }
 

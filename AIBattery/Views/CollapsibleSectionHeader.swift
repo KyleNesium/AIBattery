@@ -36,6 +36,9 @@ struct CollapsibleSectionHeader: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        // The hover wash bleeds past the chevron, so the chevron sits on the section's
+        // left edge, in line with the bar labels above it.
+        .padding(.leading, -Spacing.xsmall)
         .focused($isFocused)
         .onHover { isHovered = $0 }
         .help(tooltip)

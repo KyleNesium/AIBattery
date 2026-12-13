@@ -39,8 +39,8 @@ struct LayoutTests {
         #expect(Layout.chartHeight == 50)
     }
 
-    @Test func barHeight_is8() {
-        #expect(Layout.barHeight == 8)
+    @Test func barHeight_is6() {
+        #expect(Layout.barHeight == 6)
     }
 
     @Test func barCornerRadius_is3() {

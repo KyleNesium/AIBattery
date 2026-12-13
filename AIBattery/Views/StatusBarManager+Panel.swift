@@ -36,12 +36,24 @@ extension StatusBarManager {
             }
             positionPanel(relativeTo: button)
             os_signpost(.begin, log: panelShowLog, name: "PanelShow")
+            // Fade in rather than pop. Window alpha only: nothing is redrawn or laid out
+            // for it. Hiding stays instant — every dismiss path needs a synchronous orderOut.
+            let fades = !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+            panel.alphaValue = fades ? 0 : 1
             panel.orderFrontRegardless()
             panel.makeKey()
+            if fades {
+                NSAnimationContext.runAnimationGroup { context in
+                    context.duration = MotionConstants.panelFadeIn
+                    context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                    panel.animator().alphaValue = 1
+                }
+            }
             os_signpost(.end, log: panelShowLog, name: "PanelShow")
             // Re-arm the popover's deferred heavy sections (Projects/Insights). They
             // collapse on .panelDidDismiss to stop invisible re-rendering; onAppear
             // won't re-fire on orderFront because the view never left the hierarchy.
+            PanelVisibility.isVisible = true
             NotificationCenter.default.post(name: .panelDidShow, object: nil)
         }
     }

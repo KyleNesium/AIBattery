@@ -74,8 +74,10 @@ struct MetricToggleView: View {
                 .contentShape(RoundedRectangle(cornerRadius: Layout.tabCornerRadius))
         }
         .buttonStyle(.plain)
+        // Only the tab that owns the hover may clear it: sliding across, the old tab's
+        // exit can land after the new tab's entry.
         .onHover { hovering in
-            hoveredMode = hovering ? mode : nil
+            if hovering { hoveredMode = mode } else if hoveredMode == mode { hoveredMode = nil }
         }
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
