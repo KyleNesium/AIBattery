@@ -170,6 +170,13 @@ struct AccountCard: Identifiable, Equatable {
         return candidates.max()
     }
 
+    /// Whether a bar row prints its own percent. Not when the card has one bar and that
+    /// bar says what the headline already says: "88%" twice, 20pt apart.
+    var rowShowsPercent: Bool {
+        guard bars.count == 1, let worst = worstPercent, let only = bars[0].percent else { return true }
+        return PercentFormat.whole(only) != PercentFormat.whole(worst)
+    }
+
     /// Whether the provider counts as in use right now.
     nonisolated static func isLive(lastActivity: Date?, now: Date) -> Bool {
         guard let lastActivity else { return false }

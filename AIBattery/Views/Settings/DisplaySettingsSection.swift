@@ -53,18 +53,14 @@ struct DisplaySettingsSection: View {
                     .font(Typography.caption)
                     .foregroundStyle(ThemeColors.secondaryLabel)
                     .frame(width: Layout.settingsLabel, alignment: .trailing)
-                Toggle("Colorblind", isOn: $colorblindMode)
-                    .toggleStyle(.checkbox)
-                    .font(Typography.caption)
+                SettingsToggle("Colorblind", isOn: $colorblindMode)
                     .help("Use colorblind-safe palette (blue/cyan/amber/purple)")
             }
             HStack(spacing: Spacing.section) {
                 Text("")
                     .font(Typography.caption)
                     .frame(width: Layout.settingsLabel, alignment: .trailing)
-                Toggle("All accounts in menu bar", isOn: $showAllAccountsInMenuBar)
-                    .toggleStyle(.checkbox)
-                    .font(Typography.caption)
+                SettingsToggle("All accounts in menu bar", isOn: $showAllAccountsInMenuBar)
                     .help("List every account's usage in the menu bar (e.g. 42% | 23%). The popover already shows all accounts whenever you have more than one; this adds them to the menu bar too. An account at its limit shows its reset countdown in its own place; the star color reflects the worst account.")
             }
             // No gate on this row. It was hidden when no account had a maskable email,
@@ -76,9 +72,7 @@ struct DisplaySettingsSection: View {
                 Text("")
                     .font(Typography.caption)
                     .frame(width: Layout.settingsLabel, alignment: .trailing)
-                Toggle("Show account email", isOn: $showFullAccountIdentity)
-                    .toggleStyle(.checkbox)
-                    .font(Typography.caption)
+                SettingsToggle("Show account email", isOn: $showFullAccountIdentity)
                     .help("Show each account's sign-in identity in full. An unmasked email replaces k•••@domain in the header chip; a name you set here also gains the identity behind it — on its own line under each overview card, and as API Rates (you@example.com) in the account menu — so you can tell several accounts apart. Off is safer when screen-sharing.")
             }
         }

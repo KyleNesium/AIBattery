@@ -5,6 +5,11 @@ import SwiftUI
 /// Uses a single `GeometryReader` to measure available width, renders a
 /// background track and a colored fill bar. Values outside 0–100 are clamped.
 ///
+/// Both are capsules, and the fill carries a faint top highlight
+/// (`ThemeColors.barHighlightOpacity`) so it reads as a lit surface rather than a flat
+/// block of system colour. The highlight is white over the bar colour, so the colour
+/// itself — and what it says about the percentage — is unchanged.
+///
 /// Usage:
 /// ```swift
 /// GaugeBar(percent: 75, barColor: .blue)
@@ -21,12 +26,19 @@ struct GaugeBar: View {
     var body: some View {
         GeometryReader { geometry in
             ZStack(alignment: .leading) {
-                RoundedRectangle(cornerRadius: Layout.barCornerRadius)
+                Capsule()
                     .fill(ThemeColors.trackFill)
                     .frame(height: barHeight)
 
-                RoundedRectangle(cornerRadius: Layout.barCornerRadius)
+                Capsule()
                     .fill(barColor)
+                    .overlay {
+                        Capsule().fill(LinearGradient(
+                            colors: [.white.opacity(ThemeColors.barHighlightOpacity), .clear],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        ))
+                    }
                     .frame(
                         width: geometry.size.width * Self.clampedPercent(percent),
                         height: barHeight

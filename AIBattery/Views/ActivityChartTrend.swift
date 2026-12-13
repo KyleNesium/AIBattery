@@ -150,16 +150,6 @@ enum ActivityTrendComputation {
 
     // MARK: - Shared formatting
 
-    private static func changeInfo(diff: Int, suffix: String) -> ActivityChangeInfo {
-        if diff > 0 {
-            ActivityChangeInfo(direction: .up, label: "+\(diff) \(suffix)", color: ThemeColors.trendColor(.up))
-        } else if diff < 0 {
-            ActivityChangeInfo(direction: .down, label: "\(diff) \(suffix)", color: ThemeColors.trendColor(.down))
-        } else {
-            ActivityChangeInfo(direction: .flat, label: "same as \(suffix.replacingOccurrences(of: "vs ", with: ""))", color: ThemeColors.secondaryLabel)
-        }
-    }
-
     /// Absolute floor for the `previous` period: below this there is nothing to compare
     /// against at all.
     private static let meaningfulPreviousFloor = 1_000
@@ -193,10 +183,10 @@ enum ActivityTrendComputation {
         if pct > 10 {
             let label = pct > maxDisplayedPercent
                 ? ">\(maxDisplayedPercent)% \(suffix)"
-                : "+\(pct)% \(suffix)"
+                : "\(pct)% \(suffix)"
             return ActivityChangeInfo(direction: .up, label: label, color: ThemeColors.trendColor(.up))
         } else if pct < -10 {
-            return ActivityChangeInfo(direction: .down, label: "\(pct)% \(suffix)", color: ThemeColors.trendColor(.down))
+            return ActivityChangeInfo(direction: .down, label: "\(-pct)% \(suffix)", color: ThemeColors.trendColor(.down))
         } else {
             return ActivityChangeInfo(direction: .flat, label: "~same as \(suffix.replacingOccurrences(of: "vs ", with: ""))", color: ThemeColors.secondaryLabel)
         }

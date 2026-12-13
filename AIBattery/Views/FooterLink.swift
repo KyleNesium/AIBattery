@@ -2,18 +2,15 @@ import SwiftUI
 
 /// Footer link button with hover underline effect.
 ///
-/// By default renders a trailing arrow.up.right suggesting "opens in browser".
-/// Set `showsExternalArrow: false` for inline actions like Logout / Quit.
-/// Set `foregroundOverride` when the action communicates state (e.g. destructive
-/// confirm) that the default .primary/.secondary palette can't express.
+/// Icon (or a custom leading view) plus a label — secondary at rest, primary and
+/// underlined on hover or keyboard focus. Links that open the browser say so in their
+/// tooltip and accessibility hint, not with a trailing arrow.
 struct FooterLink<Leading: View>: View {
     let icon: String?
     let label: String
     var tooltip: String = ""
     var accessibilityLabel: String?
     var accessibilityHint: String = "Opens in browser"
-    var showsExternalArrow: Bool = true
-    var foregroundOverride: Color?
     let action: () -> Void
     let leading: () -> Leading
 
@@ -26,8 +23,6 @@ struct FooterLink<Leading: View>: View {
         tooltip: String = "",
         accessibilityLabel: String? = nil,
         accessibilityHint: String = "Opens in browser",
-        showsExternalArrow: Bool = true,
-        foregroundOverride: Color? = nil,
         action: @escaping () -> Void,
         @ViewBuilder leading: @escaping () -> Leading = { EmptyView() }
     ) {
@@ -36,8 +31,6 @@ struct FooterLink<Leading: View>: View {
         self.tooltip = tooltip
         self.accessibilityLabel = accessibilityLabel
         self.accessibilityHint = accessibilityHint
-        self.showsExternalArrow = showsExternalArrow
-        self.foregroundOverride = foregroundOverride
         self.action = action
         self.leading = leading
     }
@@ -54,15 +47,11 @@ struct FooterLink<Leading: View>: View {
                 Text(label)
                     .font(Typography.tinyLabel)
                     .underline(isHovered || isFocused)
-                if showsExternalArrow {
-                    Image(systemName: "arrow.up.right")
-                        .font(Typography.decorativeIcon)
-                }
             }
             .fixedSize()
         }
         .buttonStyle(.plain)
-        .foregroundStyle(foregroundOverride ?? (isHovered || isFocused ? .primary : .secondary))
+        .foregroundStyle(isHovered || isFocused ? .primary : .secondary)
         .focused($isFocused)
         .onHover { isHovered = $0 }
         .help(tooltip)

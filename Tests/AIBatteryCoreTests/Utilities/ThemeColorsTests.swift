@@ -176,7 +176,7 @@ struct ThemeColorsTests {
     @Test func chartAccent_colorblind_isBlue() {
         setColorblind(true)
         defer { setColorblind(false) }
-        #expect(ThemeColors.chartAccent == .blue)
+        #expect(ThemeColors.chartAccent == ThemeColors.blue)
     }
 
     @Test func caution_standard_notRed() {
@@ -197,13 +197,13 @@ struct ThemeColorsTests {
 
     @Test func danger_standard_isRed() {
         setColorblind(false)
-        #expect(ThemeColors.danger == .red)
+        #expect(ThemeColors.danger == ThemeColors.red)
     }
 
     @Test func danger_colorblind_isPurple() {
         setColorblind(true)
         defer { setColorblind(false) }
-        #expect(ThemeColors.danger == .purple)
+        #expect(ThemeColors.danger == ThemeColors.purple)
     }
 
     @Test func danger_differentFromCaution() {
@@ -273,18 +273,18 @@ struct ThemeColorsTests {
         #expect(ThemeColors.rowHoverTintOpacity > 0)
     }
 
-    /// The edge is what gives the row its shape — the fill alone is a blob. So a pass
-    /// that quietens the glow must leave the hairline alone.
+    /// The edge is what gives the row its shape — the fill alone is a blob. Pinned so a
+    /// change to it is deliberate: 0.24 → 0.18 in 3.6.1 on Kyle's review.
     @Test func rowHoverStroke_keepsItsWeight() {
-        #expect(ThemeColors.rowHoverStrokeOpacity == 0.24)
+        #expect(ThemeColors.rowHoverStrokeOpacity == 0.18)
     }
 
-    /// The fill is pinned too, not just the relation. An earlier pass took the pair to
-    /// 0.04 / 0.18 and it was lifted back out of a whisper; with only `fill < stroke`
-    /// asserted, a future quietening pass could drop the fill again and stay green —
-    /// and the CHANGELOG shipped describing exactly that reverted value.
+    /// The fill is pinned too, not just the relation: with only `fill < stroke` asserted
+    /// a value could drift unnoticed, and the CHANGELOG once shipped describing a
+    /// reverted one. History: 0.04 → 0.07 (too faint on a bright desktop) → 0.05 in
+    /// 3.6.1, once the quieter popover made 0.07 read as a glow.
     @Test func rowHoverFill_keepsItsWeight() {
-        #expect(ThemeColors.rowHoverTintOpacity == 0.07)
+        #expect(ThemeColors.rowHoverTintOpacity == 0.05)
     }
 
     // MARK: - Adaptive wash alphas
@@ -297,35 +297,54 @@ struct ThemeColorsTests {
         #expect(ThemeColors.hoverFillAlpha == 0.04)
         #expect(ThemeColors.hoverStrokeAlpha == 0.08)
         #expect(ThemeColors.copyableHoverFillAlpha == 0.10)
-        #expect(ThemeColors.trackFillLightAlpha == 0.30)
+        #expect(ThemeColors.trackFillLightAlpha == 0.10)
         #expect(ThemeColors.trackFillDarkAlpha == 0.1)
         #expect(ThemeColors.badgeFillLightAlpha == 0.09)
         #expect(ThemeColors.badgeFillDarkAlpha == 0.06)
     }
 
     /// The ordering between them is the design rule, and it outlives any one value: a
-    /// hover hint stays under the stronger click-to-copy affordance, and both stay well
-    /// under the bar track they sit beside.
+    /// hover hint stays under the stronger click-to-copy affordance.
     @Test func washAlphas_keepTheirOrdering() {
         #expect(ThemeColors.hoverFillAlpha < ThemeColors.copyableHoverFillAlpha)
         #expect(ThemeColors.hoverFillAlpha < ThemeColors.hoverStrokeAlpha)
-        #expect(ThemeColors.copyableHoverFillAlpha < ThemeColors.trackFillLightAlpha)
     }
 
-    /// The light track is deliberately much darker than the dark-mode one: at the old
-    /// 0.14 every bar fill measured under 3:1 against its own track in light mode, which
-    /// fails WCAG non-text contrast. Dark mode already passed, so the two are not
-    /// mirror images and must not be "tidied" into one value.
-    @Test func trackFill_lightIsDarkerThanDarkMode_forContrast() {
-        #expect(ThemeColors.trackFillLightAlpha > ThemeColors.trackFillDarkAlpha)
-        #expect(ThemeColors.trackFillLightAlpha >= 0.30)
+    // MARK: - Light-mode contrast
+
+    /// WCAG relative luminance of one sRGB channel value in 0…1.
+    private func linear(_ v: Double) -> Double {
+        v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4)
+    }
+
+    private func luminance(_ color: NSColor) throws -> Double {
+        let c = try #require(color.usingColorSpace(.sRGB))
+        return 0.2126 * linear(c.redComponent) + 0.7152 * linear(c.greenComponent) + 0.0722 * linear(c.blueComponent)
+    }
+
+    private func contrast(_ color: NSColor, againstGrey grey: Double) throws -> Double {
+        let a = try luminance(color), b = linear(grey)
+        return (max(a, b) + 0.05) / (min(a, b) + 0.05)
+    }
+
+    /// Every light-mode status colour is used both as a bar fill and as text. As a fill
+    /// it must clear 3:1 against the track it ends on (WCAG non-text contrast), and as
+    /// text 4.5:1 against the panel. The system colours fail both on a light panel:
+    /// systemGreen measured ~1.05:1 against the old 30% track and ~2:1 as text.
+    @Test func lightPalette_clearsTrackAndTextContrast() throws {
+        let panel = Double(ThemeColors.panelLightWhite)
+        let track = panel * (1 - ThemeColors.trackFillLightAlpha)
+        for color in ThemeColors.lightPalette {
+            #expect(try contrast(color, againstGrey: track) >= 3.0, "\(color) on the track")
+            #expect(try contrast(color, againstGrey: panel) >= 4.5, "\(color) as text")
+        }
     }
 
     // MARK: - Provider tint strength
 
-    /// The terracotta and green are the only saturated colours in an otherwise
-    /// monochrome popover, so they are carried softened rather than at full strength —
-    /// at 1.0 they pulled the eye before the numbers did. Every provider-tinted element
+    /// Claude's terracotta is the only saturated colour in an otherwise monochrome
+    /// popover, so it is carried softened rather than at full strength — at 1.0 it
+    /// pulled the eye before the numbers did. Every provider-tinted element
     /// (mark, glow, live dot, card wash, chevron) draws from `providerBadge`, so the one
     /// opacity keeps them in step instead of drifting apart per call site.
     @Test func providerTints_areSoftenedButStillPresent() {
@@ -340,5 +359,12 @@ struct ThemeColorsTests {
         #expect(ThemeColors.providerBadge(.claude) != ThemeColors.providerBadge(.codex))
         #expect(ThemeColors.providerBadgeOpaque(.claude) != ThemeColors.providerBadgeOpaque(.codex))
         #expect(ThemeColors.providerBadge(.claude) != ThemeColors.providerBadgeOpaque(.claude))
+    }
+
+    /// OpenAI's mark is monochrome, so Codex is tinted in the label colour — white in
+    /// dark mode — and glows white. It was a green OpenAI does not use until 3.6.1. Not
+    /// softened: there is no saturation to soften, and a dimmed white reads as disabled.
+    @Test func codexTint_isMonochromeAndUnsoftened() {
+        #expect(ThemeColors.providerBadge(.codex) == Color.primary)
     }
 }

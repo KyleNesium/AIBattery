@@ -32,8 +32,6 @@ public struct UsagePopoverView: View {
     @State private var addingProvider: AIProvider?
     @AppStorage(UserDefaultsKeys.metricMode) private var metricModeRaw: String = "5h"
     @AppStorage(UserDefaultsKeys.autoMetricMode) private var autoMetricMode: Bool = false
-    @State private var showLogoutConfirm = false
-    @State private var logoutRevertTask: Task<Void, Never>?
     /// Gates the heavy sections (Projects/Insights incl. Swift Charts). Armed one
     /// run-loop after `.panelDidShow` (every real open) so the core bars paint first;
     /// DISARMED on panel dismiss so a hidden panel stops re-rendering them on every
@@ -401,14 +399,10 @@ public struct UsagePopoverView: View {
                         }
                     case .contextHealth:
                         if !snapshot.topSessionHealths.isEmpty {
-                            TokenHealthSection(sessions: snapshot.topSessionHealths, onRefresh: {
-                                Task { await viewModel.refresh() }
-                            })
+                            TokenHealthSection(sessions: snapshot.topSessionHealths)
                             StyledDivider()
                         } else if let health = snapshot.tokenHealth {
-                            TokenHealthSection(health: health, onRefresh: {
-                                Task { await viewModel.refresh() }
-                            })
+                            TokenHealthSection(health: health)
                             StyledDivider()
                         } else {
                             PopoverIdleFilteredView(
@@ -471,24 +465,7 @@ public struct UsagePopoverView: View {
             isShowingCachedData: viewModel.isShowingCachedData,
             rateLimitSource: viewModel.snapshot?.rateLimits != nil ? viewModel.snapshot?.rateLimitSource : nil,
             footerMessage: viewModel.errorMessage,
-            showLogoutConfirm: $showLogoutConfirm,
-            onLogout: {
-                logoutRevertTask?.cancel()
-                OAuthManager.shared.signOut()
-                // `remove` reassigns the active account to `accounts.first`; re-point the
-                // view model so a remaining account never shows the removed one's bars.
-                viewModel.syncToActiveAccount()
-                showLogoutConfirm = false
-            },
-            onRequestLogout: {
-                showLogoutConfirm = true
-                logoutRevertTask?.cancel()
-                logoutRevertTask = Task {
-                    try? await Task.sleep(nanoseconds: MotionConstants.logoutConfirmNs)
-                    guard !Task.isCancelled else { return }
-                    showLogoutConfirm = false
-                }
-            }
+            onRefresh: { Task { await viewModel.refresh() } }
         )
     }
 
@@ -516,9 +493,7 @@ public struct UsagePopoverView: View {
         // No animation — panel is already hidden, animated state changes
         // would leave stale frames that show as blank space on next open.
         showSettings = false
-        showLogoutConfirm = false
         // The face is deliberately NOT reset here: where you were is where you return.
-        logoutRevertTask?.cancel()
         // Collapse the heavy sections while hidden — orderOut doesn't fire
         // onDisappear, so without this the hidden panel kept re-rendering
         // Projects/Insights (incl. Swift Charts) on every poll.

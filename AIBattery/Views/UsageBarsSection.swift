@@ -183,7 +183,7 @@ struct UsageBar: View {
             headerLeading: {
                 HStack(spacing: Spacing.inner) {
                     Text(label)
-                        .font(Typography.buttonLabel)
+                        .font(Typography.sectionHeader)
                         .accessibilityAddTraits(.isHeader)
                         .help(headerTooltip)
                     if isBinding {
@@ -216,6 +216,7 @@ struct UsageBar: View {
                     }
                     Text(PercentFormat.display(displayPercent))
                         .font(Typography.monoValue)
+                        .rollingDigits(displayPercent)
                         .copyable(PercentFormat.display(displayPercent), bleed: .trailing)
                 }
             },

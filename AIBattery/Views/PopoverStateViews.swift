@@ -63,10 +63,11 @@ struct PopoverEmptyView: View {
             Text("No \(toolName) data found")
                 .font(Typography.caption)
                 .foregroundStyle(ThemeColors.secondaryLabel)
-            Text("Start a \(toolName) session to populate usage data.\nData appears automatically once \(toolName) is running.")
+            Text("Usage appears here once you start a \(toolName) session.")
                 .font(Typography.tinyLabel)
                 .foregroundStyle(ThemeColors.tertiaryLabel)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, Spacing.sectionHorizontal)
         .frame(maxWidth: .infinity)

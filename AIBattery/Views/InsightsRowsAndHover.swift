@@ -75,7 +75,7 @@ extension InsightsView {
                 .font(Typography.monoCaption)
                 .foregroundStyle(valueColor)
         }
-        .copyable("\(label) \u{00B7} \(value)")
+        .copyable("\(label) \u{00B7} \(value)", bleed: .horizontal)
         .accessibilityElement(children: .combine)
     }
 

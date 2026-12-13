@@ -10,9 +10,7 @@ struct LaunchAtLoginSection: View {
                 .font(Typography.caption)
                 .foregroundStyle(ThemeColors.secondaryLabel)
                 .frame(width: Layout.settingsLabel, alignment: .trailing)
-            Toggle("Launch at Login", isOn: $launchAtLogin)
-                .toggleStyle(.checkbox)
-                .font(Typography.caption)
+            SettingsToggle("Launch at Login", isOn: $launchAtLogin)
                 .help("Start AI Battery when you log in to macOS")
                 .onAppear {
                     launchAtLogin = LaunchAtLoginManager.isEnabled

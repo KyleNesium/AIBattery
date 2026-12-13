@@ -10,12 +10,10 @@ import SwiftUI
 @Suite("AboutSection")
 @MainActor
 struct AboutSectionTests {
-    /// GPL v3 requires an interactive program to show its copyright, that there is no
-    /// warranty, and how to see the licence. Settings → About is that place.
-    @Test func legalNotice_namesTheCopyrightTheLicenceAndNoWarranty() {
-        #expect(AboutSection.legalNotice.contains("KyleNesium"))
-        #expect(AboutSection.legalNotice.contains("GNU GPL v3"))
-        #expect(AboutSection.legalNotice.contains("no warranty"))
+    /// GPL v3's "Appropriate Legal Notices" (section 0) are met by a prominent item that
+    /// shows them: the About "License" link. It must open NOTICE, which carries the
+    /// copyright, the no-warranty statement, the licence and the 7(b) attribution.
+    @Test func licenseLink_opensTheNotice() {
         #expect(AboutSection.licenseURL.hasSuffix("/NOTICE"))
     }
 

@@ -92,7 +92,7 @@ private struct StandardLimitBar: View {
             headerLeading: {
                 HStack(spacing: Spacing.inner) {
                     Text(label)
-                        .font(Typography.buttonLabel)
+                        .font(Typography.sectionHeader)
                     if isExhausted {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .font(Typography.tinyLabel)

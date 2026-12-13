@@ -150,17 +150,11 @@ struct InsightsView: View {
                     }
                 }
                 if !collapsed {
-                    Picker("", selection: $modeRaw) {
-                        ForEach(ActivityChartMode.allCases, id: \.rawValue) { m in
-                            Text(m.rawValue).tag(m.rawValue)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .frame(width: Layout.activityModePickerWidth)
-                    .scaleEffect(0.8, anchor: .trailing)
-                    .accessibilityLabel("Activity time range")
-                    .accessibilityHint("Switch between 5 hour, 7 day, and 12 month views")
-                    .help("Switch activity chart time range")
+                    MiniTabs(options: ActivityChartMode.allCases.map(\.rawValue), selection: $modeRaw)
+                        .frame(width: Layout.activityModePickerWidth)
+                        .accessibilityLabel("Activity time range")
+                        .accessibilityHint("Switch between 5 hour, 7 day, and 12 month views")
+                        .help("Switch activity chart time range")
                 }
             }
 

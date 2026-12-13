@@ -22,7 +22,7 @@ struct AccountCardView: View {
                 VStack(alignment: .leading, spacing: Spacing.inner) {
                     header
                     ForEach(Array(card.bars.enumerated()), id: \.offset) { _, bar in
-                        AccountCardBarRow(bar: bar)
+                        AccountCardBarRow(bar: bar, showsPercent: card.rowShowsPercent)
                     }
                     // Who this account actually is, when the Display toggle asks for it.
                     // Below the gauges and sharing the state line's left edge and size:
@@ -105,20 +105,23 @@ struct AccountCardView: View {
             // card is already the hover target for the stroke and chevron — so the
             // logo waking up is part of the card lighting up, not a separate hotspot.
             ProviderBadge(provider: card.provider, isHovered: hovered, markSize: Layout.cardProviderMarkSize)
-            Text(card.identity)
-                .font(Typography.accountTitle)
-                .foregroundStyle(hovered ? .primary : ThemeColors.secondaryLabel)
-                .lineLimit(1)
-                .truncationMode(.middle)
-                // The name is the row; the badge and the plan yield before it does.
-                .layoutPriority(1)
-            if let plan = card.plan {
-                Text("\u{00B7} \(plan)")
-                    .font(Typography.tinyLabel)
-                    .foregroundStyle(ThemeColors.tertiaryLabel)
-                    .lineLimit(1)
-                    .layoutPriority(-1)
+            // The plan shows whole or not at all: a clipped "· Busine…" looked broken,
+            // and the plan is still in the tooltip, the chip menu and Settings.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Spacing.xsmall) {
+                    identityText
+                    if let plan = card.plan {
+                        Text("\u{00B7} \(plan)")
+                            .font(Typography.tinyLabel)
+                            .foregroundStyle(ThemeColors.tertiaryLabel)
+                            .lineLimit(1)
+                            .fixedSize()
+                    }
+                }
+                identityText
             }
+            // The name is the row; the badge and the percentage keep their size.
+            .layoutPriority(1)
             // After the plan, not between the name and it: a dot beside the "·" read as a
             // stray double separator ("Claude ● · Team").
             if AccountCard.isLive(lastActivity: card.lastActivity, now: now) {
@@ -135,8 +138,19 @@ struct AccountCardView: View {
             }
             Text(card.worstPercent.map(PercentFormat.display) ?? "\u{2014}")
                 .font(Typography.monoValueMedium)
+                .rollingDigits(card.worstPercent)
                 .foregroundStyle(card.worstPercent.map { ThemeColors.barColor(percent: $0) } ?? ThemeColors.tertiaryLabel)
+                // Never squeezed by the name: the number is what the card is for.
+                .fixedSize()
         }
+    }
+
+    private var identityText: some View {
+        Text(card.identity)
+            .font(Typography.accountTitle)
+            .foregroundStyle(hovered ? .primary : ThemeColors.secondaryLabel)
+            .lineLimit(1)
+            .truncationMode(.middle)
     }
 
     private var helpText: String {
@@ -144,7 +158,8 @@ struct AccountCardView: View {
             return "\(card.identity) — signed out. Click to sign in."
         }
         let number = card.worstPercent.map { "worst window \(PercentFormat.display($0))" } ?? "no reading yet"
-        return "\(card.identity) — \(number). Click to open this account."
+        let plan = card.plan.map { " \u{00B7} \($0)" } ?? ""
+        return "\(card.identity)\(plan) — \(number). Click to open this account."
     }
 
     private var stateColor: Color {
@@ -159,6 +174,9 @@ struct AccountCardView: View {
 /// label · gauge · tokens · percent, in fixed columns so every card's gauges line up.
 struct AccountCardBarRow: View {
     let bar: AccountCard.BarRow
+    /// Off for a lone bar that repeats the headline; the column keeps its width so the
+    /// gauge ends where every other card's does.
+    var showsPercent = true
 
     var body: some View {
         HStack(spacing: Spacing.gap) {
@@ -179,8 +197,9 @@ struct AccountCardBarRow: View {
                 .font(Typography.monoTiny)
                 .foregroundStyle(ThemeColors.tertiaryLabel)
                 .frame(width: Layout.cardTokensWidth, alignment: .trailing)
-            Text(bar.percent.map(PercentFormat.display) ?? "\u{2014}")
+            Text(showsPercent ? bar.percent.map(PercentFormat.display) ?? "\u{2014}" : "")
                 .font(Typography.monoTiny)
+                .rollingDigits(bar.percent)
                 .frame(width: Layout.cardPercentWidth, alignment: .trailing)
         }
     }

@@ -12,18 +12,14 @@ struct AlertSettingsSection: View {
                 .font(Typography.caption)
                 .foregroundStyle(ThemeColors.secondaryLabel)
                 .frame(width: Layout.settingsLabel, alignment: .trailing)
-            Toggle("Status", isOn: $alertStatus)
-                .toggleStyle(.checkbox)
-                .font(Typography.caption)
+            SettingsToggle("Status", isOn: $alertStatus)
                 .help("Notify on provider status-page outages and incidents")
                 .onChange(of: alertStatus) { on in
                     if on {
                         NotificationManager.shared.requestPermission()
                     }
                 }
-            Toggle("Rate Limit", isOn: $alertRateLimit)
-                .toggleStyle(.checkbox)
-                .font(Typography.caption)
+            SettingsToggle("Rate Limit", isOn: $alertRateLimit)
                 .help("Notify when usage exceeds threshold")
                 .onChange(of: alertRateLimit) { on in
                     if on {

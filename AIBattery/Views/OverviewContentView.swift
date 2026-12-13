@@ -91,8 +91,7 @@ struct OverviewFooterView: View {
                 label: "Quit",
                 tooltip: "Quit (\u{2318}Q)",
                 accessibilityLabel: "Quit AI Battery",
-                accessibilityHint: "Quit application",
-                showsExternalArrow: false
+                accessibilityHint: "Quit application"
             ) {
                 NSApplication.shared.terminate(nil)
             }

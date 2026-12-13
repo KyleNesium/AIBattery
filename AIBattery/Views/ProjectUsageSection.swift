@@ -129,7 +129,7 @@ struct ProjectUsageSection: View {
             Text(totalTokensText)
                 .font(Typography.monoValueMedium)
                 .frame(width: tokenColumnWidth, alignment: .trailing)
-                .copyable(totalTokensText)
+                .copyable(totalTokensText, bleed: .trailing)
         }
     }
 
@@ -212,7 +212,7 @@ struct ProjectUsageSection: View {
                 .foregroundStyle(ThemeColors.secondaryLabel)
                 .frame(width: tokenColumnWidth, alignment: .trailing)
         }
-        .copyable(copyText)
+        .copyable(copyText, bleed: .horizontal)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(project.projectName), \(tokensText) tokens")
         // `.help` does not reach VoiceOver, so the full path goes in the hint.

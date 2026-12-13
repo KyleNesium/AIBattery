@@ -15,6 +15,14 @@ extension Notification.Name {
     static let panelDidShow = Notification.Name("panelDidShow")
 }
 
+/// Whether the popover panel is on screen, set where `.panelDidShow` / `.panelDidDismiss`
+/// are posted. A notification reaches only the views alive when it fires; a view inserted
+/// later (a reading that lands after the panel closed) reads this to start in the right state.
+@MainActor
+enum PanelVisibility {
+    static var isVisible = false
+}
+
 // MARK: - Toggle State Machine
 
 /// Pure value-type toggle state machine extracted from StatusBarManager for testability.
@@ -177,6 +185,7 @@ public final class StatusBarManager: NSObject {
         // making desync impossible. dismiss() is idempotent so double-calls are safe.
         panel.onDismiss = { [weak self] in
             self?.toggleState.dismiss()
+            PanelVisibility.isVisible = false
             NotificationCenter.default.post(name: .panelDidDismiss, object: nil)
         }
 

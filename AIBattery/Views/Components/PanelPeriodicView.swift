@@ -9,16 +9,19 @@ import SwiftUI
 ///
 /// While hidden the content is rendered once with the current date and left alone; the
 /// next `.panelDidShow` re-arms the timeline and the content is recomputed on that same
-/// evaluation, so nothing stale is ever on screen.
+/// evaluation, so nothing stale is ever on screen. A view inserted while the panel is hidden
+/// (a reading that lands after a dismiss) starts from `PanelVisibility.isVisible`: starting
+/// visible, it would tick until the next dismiss, which may be hours away.
 struct PanelPeriodicView<Content: View>: View {
     let interval: TimeInterval
     @ViewBuilder let content: (Date) -> Content
 
-    @State private var isPanelVisible = true
+    @State private var isPanelVisible: Bool
 
     init(every interval: TimeInterval, @ViewBuilder content: @escaping (Date) -> Content) {
         self.interval = interval
         self.content = content
+        _isPanelVisible = State(initialValue: PanelVisibility.isVisible)
     }
 
     var body: some View {
