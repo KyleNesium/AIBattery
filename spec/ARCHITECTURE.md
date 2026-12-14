@@ -292,7 +292,7 @@ Tests/AIBatteryCoreTests/
     ProjectTokenSummaryTests.swift — totalTokens sum
     TokenHealthStatusTests.swift  — suggestedAction per band, HealthBand rawValues
     SessionEntryTests.swift       — Codable decode from real JSONL, minimal entry, round-trip
-    UsageSnapshotTests.swift      — totalTokens, percent(for:), projections, trends, busiest day
+    UsageSnapshotTests.swift      — totalTokens, percent(for:), projections, trends
     ModelPricingTests.swift       — pricing lookup, cost calculation, formatCost, edge cases
     ClaudeSystemStatusTests.swift — status indicator parsing, severity, display names
     StandardRateLimitsTests.swift — standard rate limit header parsing + computed properties

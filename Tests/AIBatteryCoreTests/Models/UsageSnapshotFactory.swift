@@ -65,7 +65,6 @@ enum UsageSnapshotFactory {
             weekModelTokens: [],
             monthModelTokens: [],
             dailyActivity: [],
-            busiestDayOfWeek: nil,
             hourCounts: [:],
             todayHourCounts: [:],
             tokenHealth: nil,

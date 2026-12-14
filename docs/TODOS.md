@@ -7,11 +7,7 @@ through; the history is in `CHANGELOG.md`.
 
 ## Open
 
-- [ ] **Insights 7D "Peak" disagrees with its chart.** `ActivityChartTrend` labels 7D with
-  `snapshot.busiestDayOfWeek` — the busiest weekday averaged over all history, by messages —
-  while the chart above plots tokens for the last 7 days, so "Peak: Mondays" can sit under a
-  chart whose tallest bars are Saturday and Sunday. 12M already derives its peak from the
-  plotted window (`ActivityChartData.rollingTwelveMonthKeys`); 7D should do the same. Small.
+Nothing open.
 
 3.6.1 released 2026-12-13 (AIBattery #215, aibattery-web #97); its items are done and removed.
 
@@ -69,7 +65,6 @@ Kept so they are not re-litigated.
   `KeychainHelper.add`, which always sets the correct attribute, and the one-shot flag is already set
   everywhere.
 - **`CodexAccessMode.chatgpt` is never constructed** (nil means ChatGPT on persisted records). Leave it.
-- **`busiestDayOfWeek` averages over active days only.** Definitional, not a bug.
 - **Hand memory back after scans / intern cached strings.** 85 MB resident for a menu bar app is fine;
   `ChunkedFileReader`'s single reused buffer was the measured win.
 - **June persist-write coalescing and per-body window-token reductions.** Unmeasured and tiny.
