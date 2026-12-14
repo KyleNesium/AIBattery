@@ -379,7 +379,7 @@ Data per mode (cached per-mode with fingerprint — toggling back to a mode skip
 **Trend summary** (below chart, mode-aware, two rows of two stats each):
 
 - **5H** — Row 1: vs-yesterday token change (↑/↓/→ + unsigned %, colored — `↓ 50% vs yesterday`, not `↓ -50%`: the arrow already says which way, so a sign beside it only restated it; above the cap the up label reads `>999%`) + tokens in 5h (compactCount). Row 2: throttle count today + peak hour.
-- **7D** — Row 1: vs-last-week token change (%) + tokens in 7d (compactCount). Row 2: throttle count this week + busiest day.
+- **7D** — Row 1: vs-last-week token change (%) + tokens in 7d (compactCount). Row 2: throttle count this week + peak day: the tallest of the seven plotted days, short name (`Peak: Sat`, `ActivityTrendComputation.sevenDayPeak`, ties to the earlier day, omitted when the week is empty).
 - **12M** — Row 1: vs-last-month token change (projected, ±10% threshold) + 12-month total (compactCount). Row 2: throttle count this month + busiest month.
 
 Throttle label: `"Throttled: N×"` (ThemeColors.caution, warning triangle) only when N > 0, with the peak trailing. With no throttles the label is not drawn and the peak takes the leading slot; with neither, row 2 is omitted. The copied text still carries `Throttled: 0`. Reads `UsageViewModel.throttleCount(days:)`.

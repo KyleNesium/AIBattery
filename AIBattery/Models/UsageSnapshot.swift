@@ -39,16 +39,10 @@ struct UsageSnapshot: Equatable {
             && lhs.todayModelTokens == rhs.todayModelTokens
             && lhs.weekModelTokens == rhs.weekModelTokens
             && lhs.monthModelTokens == rhs.monthModelTokens
-            // busiestDayOfWeek is a tuple — compare components manually
-            && lhs.busiestDayOfWeek?.name == rhs.busiestDayOfWeek?.name
-            && lhs.busiestDayOfWeek?.averageCount == rhs.busiestDayOfWeek?.averageCount
             && lhs.provider == rhs.provider
             && lhs.costIsBilled == rhs.costIsBilled
             && lhs.unattributedTurnCount == rhs.unattributedTurnCount
     }
-
-    /// Weekday symbols from the user's current calendar (Sunday = index 0).
-    private static let weekdaySymbols = Calendar.current.weekdaySymbols
 
     let lastUpdated: Date
 
@@ -326,44 +320,9 @@ struct UsageSnapshot: Equatable {
     // aggregation cycle, reached no view, and were index-based — so they would have been
     // wrong on sparse history had anything ever shown them. The trend the Insights row
     // does show is `ActivityTrendComputation`, which works off `dailyTokenTotals`.
-
-    /// Busiest day of the week based on daily activity history.
-    /// Pre-computed at construction to avoid iterating all dailyActivity on every view render.
-    let busiestDayOfWeek: (name: String, averageCount: Int)?
-
-    /// The weekday with the highest average message count, or nil when there is nothing
-    /// to average. Pre-computed at construction so no view iterates `dailyActivity`.
-    ///
-    /// This used to also produce a daily average and a week-over-week trend; both reached
-    /// no view and were index-based rather than date-based, so they would have been wrong
-    /// on sparse history. The trend the Insights row shows is `ActivityTrendComputation`.
-    static func computeBusiestDay(_ dailyActivity: [DailyActivity]) -> (name: String, averageCount: Int)? {
-        guard !dailyActivity.isEmpty else { return nil }
-
-        let calendar = Calendar.current
-        var weekdayTotals = [Int: Int]()
-        var weekdayCounts = [Int: Int]()
-
-        for day in dailyActivity {
-            guard let date = day.parsedDate else { continue }
-            let weekday = calendar.component(.weekday, from: date)
-            weekdayTotals[weekday, default: 0] += day.messageCount
-            weekdayCounts[weekday, default: 0] += 1
-        }
-
-        guard let (weekday, total) = weekdayTotals.max(by: { a, b in
-            let avgA = Double(a.value) / Double(weekdayCounts[a.key] ?? 1)
-            let avgB = Double(b.value) / Double(weekdayCounts[b.key] ?? 1)
-            // Equal averages break on the weekday index, so the answer is stable between
-            // polls instead of following dictionary order.
-            return avgA == avgB ? a.key > b.key : avgA < avgB
-        }) else { return nil }
-
-        let average = total / max(weekdayCounts[weekday] ?? 1, 1)
-        let index = weekday - 1
-        guard average > 0, index >= 0, index < weekdaySymbols.count else { return nil }
-        return (weekdaySymbols[index], average)
-    }
+    // `busiestDayOfWeek` (the weekday with the highest all-history average, by messages)
+    // went the same way: its only reader was the 7D peak, which now reads the plotted
+    // week so it cannot disagree with the chart above it.
 
     let hourCounts: [String: Int]
 

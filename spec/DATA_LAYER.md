@@ -48,9 +48,7 @@ Main aggregated data struct consumed by all views.
 | `topSessionHealths` | `[TokenHealthStatus]` | Top 5 sessions by highest usagePercentage (descending) |
 | `unattributedTurnCount` | `Int` | `0` unless this is an attributed detail snapshot; the count of Codex turns `Attribution.partition` dropped as unstamped (old rollouts, no `creator_account_id`) — surfaced in the Insights caption/tooltip so the hidden total is never silent |
 
-Stored (pre-computed at construction): `busiestDayOfWeek: (name: String, averageCount: Int)?` (highest average from `dailyActivity` by weekday, via `UsageSnapshot.computeBusiestDay`; ties break on the weekday index so the answer does not shuffle between polls). `dailyAverage` and `trendDirection` were removed — computed every cycle, reaching no view, and index- rather than date-based, so they would have been wrong on sparse history. The trend the Insights row shows comes from `ActivityTrendComputation`.
-
-Static factory method: `computeActivityStats(_:)` — single-pass computation of all three metrics (average, trend, busiest day), called by `UsageAggregator` at construction time to avoid per-render iteration. Uses `private static let weekdaySymbols = Calendar.current.weekdaySymbols` for day-name lookup.
+No pre-computed activity statistics. `dailyAverage` and `trendDirection` were removed — computed every cycle, reaching no view, and index- rather than date-based, so they would have been wrong on sparse history. `busiestDayOfWeek` (the weekday with the highest all-history average, by messages) followed: its only reader was the 7D peak, which named a weekday the chart above it might not show as tallest. Every trend and peak the Insights row shows comes from `ActivityTrendComputation`, reading the same points as the chart.
 
 Stored: `rateLimitsFresh: Bool` — whether the rate-limit *values* came from a genuinely fresh fetch this cycle (unified headers AND not cache-served). Set by `UsageAggregator.aggregate(rateLimitsFresh:)` from `UsageViewModel.rateLimitsFresh` as written in `refresh()`. Part of the hand-written `==` (a fresh↔stale flip changes the displayed %, so it must re-render).
 

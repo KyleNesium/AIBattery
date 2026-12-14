@@ -292,7 +292,7 @@ Tests/AIBatteryCoreTests/
     ProjectTokenSummaryTests.swift — totalTokens sum
     TokenHealthStatusTests.swift  — suggestedAction per band, HealthBand rawValues
     SessionEntryTests.swift       — Codable decode from real JSONL, minimal entry, round-trip
-    UsageSnapshotTests.swift      — totalTokens, percent(for:), projections, trends, busiest day
+    UsageSnapshotTests.swift      — totalTokens, percent(for:), projections, trends
     ModelPricingTests.swift       — pricing lookup, cost calculation, formatCost, edge cases
     ClaudeSystemStatusTests.swift — status indicator parsing, severity, display names
     StandardRateLimitsTests.swift — standard rate limit header parsing + computed properties
@@ -353,7 +353,7 @@ docs/
   dependabot.yml                  — Monthly PRs for the pinned Actions and the Swift package; ci.yml does not run on them, dispatch it by hand
 .github/workflows/
   ci.yml                          — Build + test + bundle + launch smoke test on push/PR: `macos-26` (Xcode 26.6, blocking) and `xcode-27` (macOS 27 + Xcode 27, GitHub's image generally available since 2026-11-23; `continue-on-error`)
-  lint.yml                        — SwiftFormat + SwiftLint on PRs targeting main (macos-15)
+  lint.yml                        — SwiftFormat + SwiftLint on PRs targeting main (macos-26)
   release.yml                     — Release: build → launch smoke test → verify → GitHub Release → update Homebrew cask (macos-26, Xcode 26.6)
 scripts/
   build-app.sh                    — Build release binary + .app bundle + zip/dmg

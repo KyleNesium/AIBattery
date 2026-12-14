@@ -50,7 +50,7 @@ enum ActivityTrendComputation {
                 change: changeVsLastWeek(snapshot, cal: cal, now: now),
                 stat: snapshot.sevenDayTokens > 0 ? "\(InsightsView.compactCount(snapshot.sevenDayTokens)) tokens in 7d" : nil,
                 throttleCount: UsageViewModel.throttleCount(days: 7),
-                peak: snapshot.busiestDayOfWeek.map { "Peak: \($0.name)s" },
+                peak: sevenDayPeak(snapshot, now: now).map { "Peak: \($0)" },
                 throttleDays: 7
             )
         case .monthly:
@@ -83,6 +83,16 @@ enum ActivityTrendComputation {
                 throttleDays: 30
             )
         }
+    }
+
+    /// Short name of the tallest day the 7D chart plots ("Sat"), or nil when the week is empty.
+    /// It reads the same points as the chart — it used to name the busiest weekday averaged
+    /// over all history, by messages, so "Peak: Mondays" could sit under a week whose tallest
+    /// bars were Saturday and Sunday. Ties go to the earlier day.
+    static func sevenDayPeak(_ snapshot: UsageSnapshot, now: Date = .init()) -> String? {
+        let points = ActivityChartData.sevenDayData(from: snapshot.dailyTokenTotals, now: now)
+        guard let peak = points.max(by: { $0.count < $1.count }), peak.count > 0 else { return nil }
+        return InsightsView.dayShortLabel(peak.date)
     }
 
     static func copyText(_ data: ActivityTrendData) -> String {

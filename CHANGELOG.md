@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+- **The Insights 7D "Peak" names the tallest day on the chart.** It used to name the
+  busiest weekday averaged over all history, by messages, so "Peak: Mondays" could sit
+  under a week whose tallest bars were Saturday and Sunday. It now reads the seven days
+  the chart plots ("Peak: Sat"), as 12M already did for its months.
+
 ## [3.6.1] — 2026-12-13
 
 ### Fixed

@@ -22,8 +22,7 @@ struct UsageSnapshotTests {
         standardLimits: StandardRateLimits? = nil,
         costIsBilled: Bool = false
     ) -> UsageSnapshot {
-        let busiestDay = UsageSnapshot.computeBusiestDay(dailyActivity)
-        return UsageSnapshot(
+        UsageSnapshot(
             lastUpdated: Date(),
             rateLimits: rateLimits,
             rateLimitSource: rateLimits == nil ? nil : .anthropicAPIHeaders,
@@ -55,7 +54,6 @@ struct UsageSnapshotTests {
             weekModelTokens: [],
             monthModelTokens: [],
             dailyActivity: dailyActivity,
-            busiestDayOfWeek: busiestDay,
             hourCounts: [:],
             todayHourCounts: [:],
             tokenHealth: tokenHealth,
@@ -74,16 +72,6 @@ struct UsageSnapshotTests {
             tokensPerMinute: nil, projectName: nil, gitBranch: nil,
             sessionStart: nil, sessionDuration: nil, lastActivity: lastActivity
         )
-    }
-
-    private func makeDailyActivity(daysBack: Int, messages: [Int]) -> [DailyActivity] {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "yyyy-MM-dd"
-        return messages.enumerated().map { index, count in
-            let date = Calendar.current.date(byAdding: .day, value: -(daysBack - 1 - index), to: Date())!
-            return DailyActivity(date: formatter.string(from: date), messageCount: count, sessionCount: 1, toolCallCount: 0)
-        }
     }
 
     // MARK: - totalTokens
@@ -145,7 +133,6 @@ struct UsageSnapshotTests {
             weekModelTokens: [],
             monthModelTokens: [],
             dailyActivity: [],
-            busiestDayOfWeek: nil,
             hourCounts: [:],
             todayHourCounts: [:],
             tokenHealth: nil,
@@ -866,21 +853,6 @@ struct UsageSnapshotTests {
         #expect(result == .fiveHour)
     }
 
-    // MARK: - busiestDayOfWeek
-
-    @Test func busiestDayOfWeek_emptyActivity() {
-        let snapshot = makeSnapshot()
-        #expect(snapshot.busiestDayOfWeek == nil)
-    }
-
-    @Test func busiestDayOfWeek_returnsDay() throws {
-        let activity = makeDailyActivity(daysBack: 7, messages: [10, 10, 10, 100, 10, 10, 10])
-        let snapshot = makeSnapshot(dailyActivity: activity)
-        let busiest = snapshot.busiestDayOfWeek
-        #expect(busiest != nil)
-        #expect(try #require(busiest?.averageCount) > 0)
-    }
-
     // MARK: - TrendDirection symbols
 
     @Test func trendDirection_symbols() {
@@ -890,39 +862,14 @@ struct UsageSnapshotTests {
         #expect(TrendDirection.up.symbol != TrendDirection.down.symbol)
     }
 
-    // MARK: - computeBusiestDay
-
-    @Test func busiestDay_emptyActivityIsNil() {
-        #expect(UsageSnapshot.computeBusiestDay([]) == nil)
-    }
-
-    @Test func busiestDay_picksTheHighestAverageWeekday() throws {
-        let activity = makeDailyActivity(daysBack: 7, messages: [10, 20, 30, 40, 50, 60, 70])
-        let busiest = try #require(UsageSnapshot.computeBusiestDay(activity))
-        #expect(busiest.averageCount == 70)
-        #expect(!busiest.name.isEmpty)
-    }
-
-    @Test func busiestDay_matchesTheSnapshotProperty() {
-        // Asymmetric counts so one weekday is clearly busiest.
-        let activity = makeDailyActivity(daysBack: 14, messages: [
-            10, 10, 10, 10, 10, 10, 10,
-            50, 50, 50, 50, 50, 50, 99,
-        ])
-        let snapshot = makeSnapshot(dailyActivity: activity)
-        let busiest = UsageSnapshot.computeBusiestDay(activity)
-        #expect(snapshot.busiestDayOfWeek?.name == busiest?.name)
-        #expect(snapshot.busiestDayOfWeek?.averageCount == busiest?.averageCount)
-    }
-
     @Test func storedPropertyCount_pinsHandWrittenEquality() {
         // UsageSnapshot's == is hand-written and intentionally skips ONLY
         // `lastUpdated` (it always changes; comparing it would defeat the
         // SwiftUI diff suppression). If this test fails, you added or removed
         // a stored property — update `==` to compare it (or consciously skip
-        // it) AND update this count. 40 = 39 compared fields + lastUpdated.
+        // it) AND update this count. 39 = 38 compared fields + lastUpdated.
         let mirror = Mirror(reflecting: makeSnapshot())
-        #expect(mirror.children.count == 40)
+        #expect(mirror.children.count == 39)
     }
 
     // MARK: - Provider (Plan 2)

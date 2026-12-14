@@ -480,8 +480,6 @@ final class UsageAggregator: @unchecked Sendable {
             // in arbitrary dictionary iteration order.
             activity.sort { $0.date < $1.date }
 
-            let busiestDay = UsageSnapshot.computeBusiestDay(activity)
-
             var snapshot = UsageSnapshot(
                 lastUpdated: now,
                 rateLimits: rateLimits,
@@ -514,7 +512,6 @@ final class UsageAggregator: @unchecked Sendable {
                 weekModelTokens: weekModelTokens,
                 monthModelTokens: monthModelTokens,
                 dailyActivity: activity,
-                busiestDayOfWeek: busiestDay,
                 hourCounts: hourCounts,
                 todayHourCounts: todayHourCounts,
                 tokenHealth: tokenHealth,

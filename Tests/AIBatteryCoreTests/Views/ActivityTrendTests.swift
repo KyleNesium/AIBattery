@@ -196,6 +196,52 @@ struct ActivityTrendTests {
         #expect(data.peak != "Peak: \(ancientAbbrev)", "an out-of-window month was named the peak")
     }
 
+    // MARK: - 7-day peak
+
+    /// The 7D peak used to name the busiest weekday averaged over all history (by
+    /// messages), so "Peak: Mondays" could sit under a week whose tallest bar was
+    /// another day. It must name the tallest day the chart plots.
+    @Test func sevenDayPeakIsTheTallestPlottedDay() throws {
+        let cal = Calendar.current
+        let now = Date()
+        func key(_ daysAgo: Int) throws -> (String, Date) {
+            let date = try #require(cal.date(byAdding: .day, value: -daysAgo, to: cal.startOfDay(for: now)))
+            return (DateFormatters.dateKey.string(from: date), date)
+        }
+        let (tallKey, tallDate) = try key(2)
+        let (otherKey, _) = try key(5)
+        // Eight days ago is outside the plotted week, however large.
+        let (oldKey, _) = try key(8)
+        let snapshot = makeSnapshot(dailyTokenTotals: [tallKey: 90_000, otherKey: 10_000, oldKey: 9_000_000])
+
+        let peak = ActivityTrendComputation.sevenDayPeak(snapshot, now: now)
+        #expect(peak == InsightsView.dayShortLabel(tallDate))
+
+        let data = ActivityTrendComputation.compute(mode: .sevenDay, snapshot: snapshot, monthTotals: [:])
+        #expect(data.peak == "Peak: \(InsightsView.dayShortLabel(tallDate))")
+    }
+
+    @Test func sevenDayPeakIsNilForAnEmptyWeek() throws {
+        let cal = Calendar.current
+        let now = Date()
+        let old = try #require(cal.date(byAdding: .day, value: -10, to: now))
+        let snapshot = makeSnapshot(dailyTokenTotals: [DateFormatters.dateKey.string(from: old): 50_000])
+        #expect(ActivityTrendComputation.sevenDayPeak(snapshot, now: now) == nil)
+    }
+
+    @Test func sevenDayPeakTiesGoToTheEarlierDay() throws {
+        let cal = Calendar.current
+        let now = Date()
+        let today = cal.startOfDay(for: now)
+        let earlier = try #require(cal.date(byAdding: .day, value: -4, to: today))
+        let later = try #require(cal.date(byAdding: .day, value: -1, to: today))
+        let snapshot = makeSnapshot(dailyTokenTotals: [
+            DateFormatters.dateKey.string(from: earlier): 7_000,
+            DateFormatters.dateKey.string(from: later): 7_000,
+        ])
+        #expect(ActivityTrendComputation.sevenDayPeak(snapshot, now: now) == InsightsView.dayShortLabel(earlier))
+    }
+
     @Test func rollingTwelveMonthKeysEndOnTheCurrentMonthAndAreAscending() {
         let keys = ActivityChartData.rollingTwelveMonthKeys()
         #expect(keys == keys.sorted(), "keys must be oldest first")
@@ -211,8 +257,7 @@ struct ActivityTrendTests {
         dailyActivity: [DailyActivity] = [],
         dailyTokenTotals: [String: Int] = [:]
     ) -> UsageSnapshot {
-        let busiestDay = UsageSnapshot.computeBusiestDay(dailyActivity)
-        return UsageSnapshot(
+        UsageSnapshot(
             lastUpdated: Date(),
             rateLimits: nil,
             rateLimitSource: nil,
@@ -243,7 +288,6 @@ struct ActivityTrendTests {
             weekModelTokens: [],
             monthModelTokens: [],
             dailyActivity: dailyActivity,
-            busiestDayOfWeek: busiestDay,
             hourCounts: [:],
             todayHourCounts: [:],
             tokenHealth: nil,
