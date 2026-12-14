@@ -5,15 +5,15 @@ the file or type involved so it can be picked up cold, and says which approach w
 when the obvious fix is not the right one. Shipped items are removed rather than struck
 through; the history is in `CHANGELOG.md`.
 
-## 3.6.1 — in progress on `fix/openai-subtle-white-glow`
+## Open
 
-Everything found during the 3.6.0 cycle ships here (Kyle, 2026-12-13). What changed is in
-`CHANGELOG.md` under 3.6.1. The 3.6.0 items all shipped (the website FAQ in aibattery-web
-#95) and were removed.
+- [ ] **Insights 7D "Peak" disagrees with its chart.** `ActivityChartTrend` labels 7D with
+  `snapshot.busiestDayOfWeek` — the busiest weekday averaged over all history, by messages —
+  while the chart above plots tokens for the last 7 days, so "Peak: Mondays" can sit under a
+  chart whose tallest bars are Saturday and Sunday. 12M already derives its peak from the
+  plotted window (`ActivityChartData.rollingTwelveMonthKeys`); 7D should do the same. Small.
 
-- [ ] **Website sync on release day** (aibattery-web): app facts to 3.6.1 and the README
-  screenshots in light and dark mode, the popover having changed throughout. Draft PR,
-  merged with the release-day sync.
+3.6.1 released 2026-12-13 (AIBattery #215, aibattery-web #97); its items are done and removed.
 
 ## Blocked
 
