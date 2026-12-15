@@ -15,7 +15,7 @@ covering the product rather than the source, is <https://aibattery.dev/llms.txt>
 - **Dependencies**: Sparkle 2 (auto-update) and Apple frameworks only
 - **Tests**: 1821 tests across 139 test files (Swift Testing)
 - **Website**: <https://aibattery.dev>
-- **Install**: `brew tap KyleNesium/tap && brew install --cask aibattery`
+- **Install**: `brew install --cask kylenesium/tap/aibattery` (the tap-qualified name; Homebrew 7 refuses an untrusted tap's casks by bare name)
 - **Privacy**: reads Claude Code and Codex CLI JSONL session logs for token counts and context
   health, never message content. No analytics, no telemetry. OAuth refresh tokens live in the
   macOS Keychain; access tokens are memory-only.

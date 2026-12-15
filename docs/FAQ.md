@@ -123,7 +123,7 @@ When you reach orange or red:
 ## Uninstall completely
 
 ```bash
-brew uninstall --cask aibattery        # or drag AI Battery from Applications to the Trash
+brew uninstall --cask kylenesium/tap/aibattery  # or drag AI Battery from Applications to the Trash
 security delete-generic-password -s "AIBattery" 2>/dev/null   # OAuth tokens, all accounts
 defaults delete com.KyleNesium.AIBattery 2>/dev/null           # preferences
 rm -rf ~/Library/Application\ Support/AIBattery                 # token ledger + instance lock

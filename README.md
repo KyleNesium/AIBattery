@@ -30,9 +30,10 @@ Rate limits, context health and token usage for Claude Code **and** OpenAI Codex
 **Homebrew** (recommended)
 
 ```bash
-brew tap KyleNesium/tap
-brew install --cask aibattery
+brew install --cask kylenesium/tap/aibattery
 ```
+
+Use the full name: Homebrew 7 refuses casks from a tap it doesn't trust, and the full name taps and trusts it in one step.
 
 <details>
 <summary><strong>Quick install</strong> (paste in Terminal)</summary>
@@ -70,7 +71,7 @@ AI Battery checks for updates once a day. When one is waiting, an arrow appears 
 | Method | How |
 |---|---|
 | **In-app** (recommended) | Click the update arrow. Sparkle downloads, verifies, replaces and relaunches. |
-| **Homebrew** | `brew upgrade --cask aibattery` |
+| **Homebrew** | `brew upgrade --cask kylenesium/tap/aibattery` |
 | **DMG** | Download from [Releases](https://github.com/KyleNesium/AIBattery/releases/latest) and drag to Applications |
 
 Settings and signed-in accounts carry over. Updates are user-initiated only; nothing downloads in the background.
@@ -249,7 +250,7 @@ One dependency, [Sparkle 2](https://sparkle-project.org/), for auto-update. Ever
 ## Uninstall
 
 ```bash
-brew uninstall --cask aibattery
+brew uninstall --cask kylenesium/tap/aibattery
 ```
 
 Or quit from the menu bar and drag **AI Battery** from Applications to the Trash. To remove stored tokens, preferences and the token ledger as well, see [FAQ → Uninstall completely](docs/FAQ.md#uninstall-completely).
